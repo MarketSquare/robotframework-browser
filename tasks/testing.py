@@ -20,7 +20,8 @@ from tasks.shared import (
     clean_zip_dir,
 )
 
-ATEST_TIMEOUT = 900
+ATEST_TIMEOUT = int(os.environ.get("ATEST_TIMEOUT", "900"))
+PABOT_STOP_TIMEOUT = 120
 ATEST_ROBOT_TIMEOUT = 1500
 cpu_count = os.cpu_count() or 1
 EXECUTOR_COUNT = str(cpu_count - 1 or 1)
@@ -492,15 +493,62 @@ def _run_pabot(
     default_args = _add_skips(default_args, include_mac)
     default_args.append("atest/test")
     process = subprocess.Popen(
-        pabot_args + (extra_args or []) + default_args, env=os.environ
+        pabot_args + (extra_args or []) + default_args,
+        env=os.environ,
+        **_own_process_group(),
     )
-    process.wait(ATEST_TIMEOUT)
-    output_xml = str(ATEST_OUTPUT / "output.xml")
+    try:
+        timed_out = _wait_for_pabot(process)
+    except KeyboardInterrupt:
+        _stop_pabot(process)
+        raise
+    output_xml = ATEST_OUTPUT / "output.xml"
+    if timed_out and not output_xml.exists():
+        raise Exit(
+            f"Acceptance tests timed out after {ATEST_TIMEOUT} seconds "
+            f"and pabot wrote no {output_xml}",
+            code=1,
+        )
     print(f"Process {output_xml}")
-    robotstatuschecker.process_output(output_xml)
-    rc = rebot_cli(["--outputdir", str(ATEST_OUTPUT), output_xml], exit=False)
+    robotstatuschecker.process_output(str(output_xml))
+    rc = rebot_cli(["--outputdir", str(ATEST_OUTPUT), str(output_xml)], exit=False)
+    if timed_out:
+        print(
+            f"Acceptance tests timed out after {ATEST_TIMEOUT} seconds, "
+            "the results hold only the suites that finished"
+        )
+        rc = rc or 1
     print(f"DONE rc=({rc})")
     return rc
+
+
+def _own_process_group() -> dict:
+    return {"process_group": 0} if os.name == "posix" else {}
+
+
+def _wait_for_pabot(process: subprocess.Popen) -> bool:
+    try:
+        process.wait(ATEST_TIMEOUT)
+        return False
+    except subprocess.TimeoutExpired:
+        print(f"Acceptance tests did not finish in {ATEST_TIMEOUT} seconds, stopping")
+        _stop_pabot(process)
+        return True
+
+
+def _stop_pabot(process: subprocess.Popen):
+    """Interrupt pabot and its robot runs like Ctrl+C, so pabot still merges output.xml."""
+    if os.name == "posix":
+        os.killpg(process.pid, signal.SIGINT)
+        try:
+            process.wait(PABOT_STOP_TIMEOUT)
+            return
+        except subprocess.TimeoutExpired:
+            print(f"Pabot did not stop in {PABOT_STOP_TIMEOUT} seconds, killing it")
+            os.killpg(process.pid, signal.SIGKILL)
+    else:
+        process.kill()
+    process.wait()
 
 
 def _get_rf_version() -> tuple:
