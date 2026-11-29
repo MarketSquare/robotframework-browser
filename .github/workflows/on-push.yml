@@ -815,6 +815,8 @@ jobs:
     env:
       SYS_VAR_CI_INSTALL_TEST: 1
       NO_BUILD: ""
+      # This runner takes 650-920 s for the suite that the others run in 3 minutes.
+      ATEST_TIMEOUT: 1500
     steps: *atest_wheel_steps
 
   docker_image:
