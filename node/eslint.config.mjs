@@ -63,7 +63,7 @@ export default tseslint.config(
     },
     {
         // Runs in the page under test, not in Node.
-        files: ['**/playwright-wrapper/static/recorder-toolbar.js'],
+        files: ['**/playwright-wrapper/static/recorder-toolbar.js', '**/dynamic-test-app/theme/*.js'],
         languageOptions: {
             sourceType: 'script',
             globals: globals.browser,
