@@ -76,12 +76,12 @@ Timeout Message Hides Header Values
     Should Not Contain    ${message}    header-secret
 
 Request Headers Are Sent
-    &{headers} =    Create Dictionary    X-Robot=Beep
+    VAR    &{headers} =    X-Robot=Beep
     ${response} =    Send API Request    /api/echo/headers    headers=${headers}
     Should Be Equal    ${response.json.headers['x-robot']}    Beep
 
 Headers That A Page Cannot Set Are Sent
-    &{headers} =    Create Dictionary    Origin=http://example.test
+    VAR    &{headers} =    Origin=http://example.test
     ${response} =    Send API Request    /api/echo/origin    headers=${headers}
     Should Be Equal    ${response.json.headers.origin}    http://example.test
 
@@ -91,7 +91,7 @@ Cross Origin Response Without CORS Is Read
     Should Be Equal    ${response.json.path}    /api/echo/no-cors
 
 Params From A Dictionary Are Added To The Query
-    &{params} =    Create Dictionary    q=a&b c    n=${1}    flag=${True}
+    VAR    &{params} =    q=a&b c    n=${1}    flag=${True}
     ${response} =    Send API Request    /api/echo/params?page=2    params=${params}
     Should Be Equal    ${response.json.query}    ${{ {'page': '2', 'q': 'a&b c', 'n': '1', 'flag': 'true'} }}
 
@@ -109,7 +109,7 @@ Params As A String Are Appended As Given
     Should Be Equal    ${response.json.query}    ${{ {'page': '2', 'q': 'a b', 'n': '1'} }}
 
 Dictionary Data Is Sent As JSON
-    &{data} =    Create Dictionary    name=robot    legs=${2}
+    VAR    &{data} =    name=robot    legs=${2}
     ${response} =    Send API Request    /api/echo/json    POST    data=${data}
     Should Start With    ${response.json.body.contentType}    application/json
     Should Be Equal    ${response.json.body.json}    ${{ {'name': 'robot', 'legs': 2} }}
@@ -138,12 +138,12 @@ String Data Is Sent As Given With Octet Stream Content Type
     Should Be Equal    ${response.json.body.text}    {"name": "robot"}
 
 String Data That Is JSON Is Sent As Given With A JSON Content Type
-    &{headers} =    Create Dictionary    Content-Type=application/json
+    VAR    &{headers} =    Content-Type=application/json
     ${response} =    Send API Request    /api/echo/json    POST    headers=${headers}    data={"name": "robot"}
     Should Be Equal    ${response.json.body.text}    {"name": "robot"}
 
 String Data That Is Not JSON Is Encoded As JSON With A JSON Content Type
-    &{headers} =    Create Dictionary    Content-Type=application/json
+    VAR    &{headers} =    Content-Type=application/json
     ${response} =    Send API Request    /api/echo/json    POST    headers=${headers}    data=hello
     Should Be Equal    ${response.json.body.text}    "hello"
 
@@ -155,7 +155,7 @@ Bytes Data Arrives Byte For Byte
     Should Be Equal    ${response.json.body.size}    ${4096}
 
 Form Is Sent URL Encoded
-    &{fields} =    Create Dictionary    q=a&b=c d    lang=en
+    VAR    &{fields} =    q=a&b=c d    lang=en
     ${response} =    Send API Request    /api/echo/form    POST    form=${fields}
     Should Start With    ${response.json.body.contentType}    application/x-www-form-urlencoded
     Should Be Equal    ${response.json.body.text}    q=a%26b%3Dc+d&lang=en
@@ -163,10 +163,10 @@ Form Is Sent URL Encoded
 Multipart Sends Fields And A File From Path
     ${sha256} =    HTTP Fixture Sha256    image.jpg
     ${path} =    HTTP Fixture Path    image.jpg
-    &{file} =    Create Dictionary    path=${path}
-    &{fields} =    Create Dictionary    description=avatar    file=${file}
+    VAR    &{file} =    path=${path}
+    VAR    &{fields} =    description=avatar    file=${file}
     ${response} =    Send API Request    /api/echo/upload    POST    multipart=${fields}
-    ${parts} =    Set Variable    ${response.json.parts}
+    VAR    ${parts} =    ${response.json.parts}
     Should Be Equal    ${parts}[0][name]    description
     Should Be Equal    ${parts}[0][text]    avatar
     Should Be Equal    ${parts}[1][name]    file
@@ -175,23 +175,23 @@ Multipart Sends Fields And A File From Path
     Should Be Equal    ${parts}[1][sha256]    ${sha256}
 
 Multipart Sends A File From Buffer
-    &{file} =    Create Dictionary    name=notes.txt    mimeType=text/plain    buffer=häkä €
-    &{fields} =    Create Dictionary    file=${file}
+    VAR    &{file} =    name=notes.txt    mimeType=text/plain    buffer=häkä €
+    VAR    &{fields} =    file=${file}
     ${response} =    Send API Request    /api/echo/upload    POST    multipart=${fields}
-    ${part} =    Set Variable    ${response.json.parts}[0]
+    VAR    ${part} =    ${response.json.parts}[0]
     Should Be Equal    ${part}[filename]    notes.txt
     Should Be Equal    ${part}[mimeType]    text/plain
     ${sha256} =    Sha256 Of Bytes    ${{ 'häkä €'.encode('utf-8') }}
     Should Be Equal    ${part}[sha256]    ${sha256}
 
 Nested Form Value Fails Before Sending
-    &{fields} =    Create Dictionary    q=${{ {'a': 1} }}
+    VAR    &{fields} =    q=${{ {'a': 1} }}
     Run Keyword And Expect Error
     ...    *cannot be converted to FormFields: Field 'q' must be a string, a number or a boolean, got a dictionary.
     ...    Send API Request    /api/echo/form    POST    form=${fields}
 
 Data Together With Form Fails
-    &{fields} =    Create Dictionary    q=1
+    VAR    &{fields} =    q=1
     Run Keyword And Expect Error
     ...    ValueError: Give at most one of data, form and multipart, got data and form.
     ...    Send API Request    /api/echo/form    POST    data=x    form=${fields}

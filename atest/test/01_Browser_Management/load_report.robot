@@ -7,6 +7,9 @@ Test Setup        New Context
 
 Test Tags         slow
 
+*** Variables ***
+${COMMITTED_AND_STALLED_IMAGE} =    .*Navigation committed: yes.*readyState: ((loading|interactive).*load: never fired|unknown \\(probe failed: [^)]*\\)).*GET \\S+/api/stalled-image \\[image\\] open for \\d+ ms.*
+
 *** Test Cases ***
 New Page Reports A Document That Never Answered
     [Documentation]
@@ -66,9 +69,6 @@ Setup
     Set Browser Timeout    1s    scope=Suite
     ${original} =    Register Keyword To Run On Failure    ${None}
     VAR    ${original} =    ${original}    scope=SUITE
-    VAR    ${COMMITTED_AND_STALLED_IMAGE} =
-    ...    .*Navigation committed: yes.*readyState: ((loading|interactive).*load: never fired|unknown \\(probe failed: [^)]*\\)).*GET \\S+/api/stalled-image \\[image\\] open for \\d+ ms.*
-    ...    scope=SUITE
     New Browser    headless=${HEADLESS}
 
 Teardown

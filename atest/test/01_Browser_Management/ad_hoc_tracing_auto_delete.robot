@@ -24,7 +24,7 @@ Trace Stopped By The Test Is Kept
     Start Tracing    scope=Test
     Mark    MARK_stopped_by_test
     ${trace} =    Stop Tracing    path=ad_hoc_kept.zip
-    Set Suite Variable    ${KEPT_TRACE}    ${trace}
+    VAR    ${KEPT_TRACE} =    ${trace}    scope=SUITE
 
 Trace Stopped By The Passed Test Still Exists
     File Should Not Be Empty    ${KEPT_TRACE}

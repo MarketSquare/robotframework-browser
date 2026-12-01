@@ -141,12 +141,13 @@ Invalid Multipart Body Is Still Echoed
     Should Not Be Empty    ${response.body.partsError}
 
 Multipart Body Cut Off Inside A File Is Still Echoed
-    ${body} =    Catenate    SEPARATOR=\r\n
+    VAR    ${body} =
     ...    --boundary-3
     ...    Content-Disposition: form-data; name="file"; filename="cut.txt"
     ...    Content-Type: text/plain
     ...    ${EMPTY}
     ...    no closing boundary
+    ...    separator=\r\n
     &{response} =    HTTP    /api/echo/cut    POST    ${body}
     ...    headers={"Content-Type": "multipart/form-data; boundary=boundary-3"}
     Should Be Equal    ${response.status}    ${200}

@@ -18,7 +18,7 @@ Open Form And Name Resource
     Evaluate JavaScript    ${None}
     ...    () => window.sessionStorage.setItem('rfb.toolbar.position', JSON.stringify({x: 5000, y: 12}))
     ${slug} =    Evaluate    "${TEST_NAME}".lower().replace(" ", "_")
-    Set Test Variable    ${RESOURCE}    ${OUTPUT_DIR}${/}recorded_${slug}.resource
+    VAR    ${RESOURCE} =    ${OUTPUT_DIR}${/}recorded_${slug}.resource    scope=TEST
     Remove File    ${RESOURCE}
 
 Click Picks On
