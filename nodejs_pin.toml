@@ -7,12 +7,12 @@
 
 # This is the runtime that ends up on the user's machine, not the NodeJS that
 # builds the library.
-version = "26.13.1"
+version = "26.14.0"
 
 # sha256 of the SHASUMS256.txt nodejs.org publishes for `version`. Checked
 # before anything trusts that manifest, because on its own the manifest only
 # proves an archive arrived intact from whoever served it.
-shasums_sha256 = "41f4c8ff7c0634558469d6f6c8744cecf417d3fd0aed5c57b3c2c571335a62dc"
+shasums_sha256 = "f882e48803b3998d4719332e62cb744d16bed12ccafe58670c7a44942900ae47"
 
 # Oldest platforms the official NodeJS builds above run on, from
 # https://github.com/nodejs/node/blob/main/BUILDING.md. These decide the wheel
