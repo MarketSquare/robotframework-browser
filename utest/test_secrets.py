@@ -5,6 +5,7 @@ from unittest.mock import MagicMock
 
 import pytest
 from robot.libraries.BuiltIn import RobotNotRunningError
+from robot.utils.error import ErrorDetails
 
 import Browser
 import Browser.keywords as interaction
@@ -90,6 +91,7 @@ def test_fill_secret_reformat_error():
         secrets.fill_secret("selector", "$password")
 
     assert str(excinfo.value) == "Failure filling: ***"
+    assert "PWD" not in ErrorDetails(excinfo.value).traceback
 
 
 def test_type_secret_reformat_error():
@@ -106,6 +108,7 @@ def test_type_secret_reformat_error():
         secrets.type_secret("selector", "$password")
 
     assert str(excinfo.value) == "Failure typing: ***"
+    assert "PWD" not in ErrorDetails(excinfo.value).traceback
 
 
 @pytest.mark.skipif(sys.version_info.minor == 7, reason="Does not work with Python 3.7")

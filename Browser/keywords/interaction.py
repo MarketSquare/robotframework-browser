@@ -218,7 +218,7 @@ class Interaction(LibraryComponent):
                 strict=self.strict_mode,
             )
         except Exception as e:
-            raise Exception(str(e).replace(secret, "***"))
+            raise Exception(str(e).replace(secret, "***")) from None
 
     @keyword(tags=("Setter", "PageContent"))
     def fill_secret(self, selector: str, secret: str | Secret, force: bool = False):
@@ -288,7 +288,7 @@ class Interaction(LibraryComponent):
                 force=force,
             )
         except Exception as e:
-            raise Exception(str(e).replace(secret, "***"))
+            raise Exception(str(e).replace(secret, "***")) from None
 
     @keyword(tags=("Setter", "PageContent"))
     def press_keys(
