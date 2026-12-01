@@ -113,7 +113,9 @@ lines = []
 with Path("Browser/browser.pyi").open("r", encoding="utf-8") as stub_file:
     for line in stub_file:
         if "from robotlibcore import DynamicCore" in line:
-            lines.append("from robotlibcore import DynamicCore # type: ignore\n")
+            lines.append(
+                "from robotlibcore import DynamicCore # type: ignore[import-untyped]\n"
+            )
         else:
             lines.append(widened(line))
 with Path("Browser/browser.pyi").open("w", encoding="utf-8") as stub_file:

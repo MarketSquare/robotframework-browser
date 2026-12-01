@@ -25,7 +25,7 @@ from pathlib import Path
 from subprocess import DEVNULL, STDOUT, CalledProcessError, Popen, run
 from typing import TYPE_CHECKING, TextIO
 
-import grpc  # type: ignore
+import grpc  # type: ignore[import-untyped]
 
 from Browser.entry.constant import (
     PLAYWRIGHT_BROWSERS_PATH,

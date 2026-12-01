@@ -17,7 +17,7 @@ try:
 except ImportError:
     # Robot Framework versions earlier than 7.4.0 do not have Secret type.
     # Remove when Robot Framework 7.4.0+ is the minimum requirement.
-    class Secret:  # type: ignore
+    class Secret:  # type: ignore[no-redef]
         """Encapsulates secrets to avoid them being shown in Robot Framework logs.
 
         The typical usage is using this class in `library keyword type hints`__ to
