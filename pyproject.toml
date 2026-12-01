@@ -156,7 +156,6 @@ target-version = "py311"
 unfixable = []
 ignore = [
     "B008", # do not perform function calls in argument defaults
-    "B904", # TODO only temporary. should be fixed.
     "E501", # line too long
     "N815", # mixedCase variable in class scope
     "N803", # argument name should be lowercase
@@ -185,12 +184,18 @@ select = [
     "INP",
     "PIE",
     "T20",
-    "PYI",
     "PT",
     "RSE",
     "RET",
     "SIM",
     "RUF",
+    "PGH",
+    "TRY201",
+    "TRY300",
+    "FURB",
+    "PERF401",
+    "ERA001",
+    "FLY",
 ]
 
 [tool.ruff.lint.per-file-ignores]
