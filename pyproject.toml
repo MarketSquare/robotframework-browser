@@ -225,9 +225,7 @@ ignore = [
     "missing-doc-suite",
     "missing-doc-keyword",
     "missing-doc-resource-file",
-    "replace-set-variable-with-var", # Enable when RF 7.0 is minimum version
-    "no-suite-variable", # Enable when RF 7.0 is minimum version
-    "replace-create-with-var", # Enable when RF 7.0 is minimum version
+    "no-suite-variable", # Suite setups keep state for their teardown, and tests pass values to later tests
     "too-many-calls-in-test-case",
     "too-long-test-case",
     "line-too-long",

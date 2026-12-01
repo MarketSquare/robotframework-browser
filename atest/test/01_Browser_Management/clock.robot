@@ -81,11 +81,11 @@ Advance Clock Run_for Argument
 *** Keywords ***
 Suite Setup For Clock
     New Context    locale=fi-FI
+    ${ASSERTION_TIMEOUT} =    Set Retry Assertions For    5s
+    VAR    ${ASSERTION_TIMEOUT} =    ${ASSERTION_TIMEOUT}    scope=SUITE
 
 Test Setup For Clock
     New Page    ${CLOCK_URL}
-    ${ASSERTION_TIMEOUT} =    Set Retry Assertions For    5s
-    VAR    ${ASSERTION_TIMEOUT} =    ${ASSERTION_TIMEOUT}    scope=SUITE
     TRY
         Get Text    id=current-time    !=    ${EMPTY}    # To make sure that clock is loaded
     EXCEPT    AS    ${error}

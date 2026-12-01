@@ -69,7 +69,7 @@ Bytes Body Arrives Byte For Byte
     Should Be Equal    ${response.json.body.size}    ${4096}
 
 Form Is Sent URL Encoded
-    &{fields} =    Create Dictionary    q=a&b=c d    lang=en
+    VAR    &{fields} =    q=a&b=c d    lang=en
     ${response} =    HTTP    /api/echo/form    POST    form=${fields}
     Should Start With    ${response.json.body.contentType}    application/x-www-form-urlencoded
     Should Be Equal    ${response.json.body.text}    q=a%26b%3Dc+d&lang=en
@@ -77,10 +77,10 @@ Form Is Sent URL Encoded
 Multipart Sends Fields And A File From Path
     ${sha256} =    HTTP Fixture Sha256    image.jpg
     ${path} =    HTTP Fixture Path    image.jpg
-    &{file} =    Create Dictionary    path=${path}
-    &{fields} =    Create Dictionary    description=avatar    file=${file}
+    VAR    &{file} =    path=${path}
+    VAR    &{fields} =    description=avatar    file=${file}
     ${response} =    HTTP    /api/echo/upload    POST    multipart=${fields}
-    ${parts} =    Set Variable    ${response.json.parts}
+    VAR    ${parts} =    ${response.json.parts}
     Should Be Equal    ${parts}[0][name]    description
     Should Be Equal    ${parts}[0][text]    avatar
     Should Be Equal    ${parts}[1][name]    file
@@ -93,17 +93,17 @@ Multipart File From A Relative Path Is Resolved Against The Working Directory
     VAR    ${path} =    node/dynamic-test-app/static/http-fixtures/image.jpg
     File Should Exist    ${path}
     ${sha256} =    HTTP Fixture Sha256    image.jpg
-    &{file} =    Create Dictionary    path=${path}
-    &{fields} =    Create Dictionary    file=${file}
+    VAR    &{file} =    path=${path}
+    VAR    &{fields} =    file=${file}
     ${response} =    HTTP    /api/echo/upload    POST    multipart=${fields}
     Should Be Equal    ${response.json.parts}[0][filename]    image.jpg
     Should Be Equal    ${response.json.parts}[0][sha256]    ${sha256}
 
 Multipart Sends A File From Buffer
-    &{file} =    Create Dictionary    name=notes.txt    mimeType=text/plain    buffer=${{ b'hello' }}
-    &{fields} =    Create Dictionary    file=${file}
+    VAR    &{file} =    name=notes.txt    mimeType=text/plain    buffer=${{ b'hello' }}
+    VAR    &{fields} =    file=${file}
     ${response} =    HTTP    /api/echo/upload    POST    multipart=${fields}
-    ${part} =    Set Variable    ${response.json.parts}[0]
+    VAR    ${part} =    ${response.json.parts}[0]
     Should Be Equal    ${part}[filename]    notes.txt
     Should Be Equal    ${part}[mimeType]    text/plain
     Should Be Equal    ${part}[size]    ${5}
@@ -111,23 +111,23 @@ Multipart Sends A File From Buffer
     Should Be Equal    ${part}[sha256]    ${sha256}
 
 Multipart Sends A Text Buffer As UTF-8
-    &{file} =    Create Dictionary    name=notes.txt    mimeType=text/plain    buffer=häkä €
-    &{fields} =    Create Dictionary    file=${file}
+    VAR    &{file} =    name=notes.txt    mimeType=text/plain    buffer=häkä €
+    VAR    &{fields} =    file=${file}
     ${response} =    HTTP    /api/echo/upload    POST    multipart=${fields}
-    ${part} =    Set Variable    ${response.json.parts}[0]
+    VAR    ${part} =    ${response.json.parts}[0]
     Should Be Equal    ${part}[filename]    notes.txt
     ${sha256} =    Sha256 Of Bytes    ${{ 'häkä €'.encode('utf-8') }}
     Should Be Equal    ${part}[sha256]    ${sha256}
 
 Multipart File With An Unknown Key Fails Before Sending
-    &{file} =    Create Dictionary    path=avatar.png    mimetype=image/png
-    &{fields} =    Create Dictionary    file=${file}
+    VAR    &{file} =    path=avatar.png    mimetype=image/png
+    VAR    &{fields} =    file=${file}
     Run Keyword And Expect Error
     ...    *cannot be converted to MultipartFields: Multipart file 'file' has the unknown key 'mimetype'*
     ...    HTTP    /api/echo/upload    POST    multipart=${fields}
 
 Own Content Type In Lower Case Is Kept For A JSON Body
-    &{headers} =    Create Dictionary    content-type=text/plain
+    VAR    &{headers} =    content-type=text/plain
     ${response} =    HTTP    /api/echo/json    POST    {"name": "robot"}    ${headers}
     Should Be Equal    ${response.json.headers['content-type']}    text/plain
 
@@ -140,13 +140,13 @@ Bytes Body With GET Fails
     ...    ${{ b'raw' }}
 
 Body Together With Form Fails
-    &{fields} =    Create Dictionary    q=1
+    VAR    &{fields} =    q=1
     Run Keyword And Expect Error
     ...    ValueError: Give at most one of body, form and multipart, got body and form.
     ...    HTTP    /api/echo/form    POST    {"q": 1}    form=${fields}
 
 Body Together With Multipart Fails
-    &{fields} =    Create Dictionary    q=1
+    VAR    &{fields} =    q=1
     Run Keyword And Expect Error
     ...    ValueError: Give at most one of body, form and multipart, got body and multipart.
     ...    HTTP    /api/echo/upload    POST    {"q": 1}    multipart=${fields}
