@@ -185,10 +185,10 @@ def assert_key_timings(
     )
     if not res.ok:
         lines = ["Key timing verification failed:"]
-        for kt in res.key_timings:
-            lines.append(f"  - {kt.key}: press {kt.press_ms}ms")
-        for g in res.gaps:
-            lines.append(f"  - gap {g.prev_key}->{g.next_key}: {g.gap_ms}ms")
+        lines.extend(f"  - {kt.key}: press {kt.press_ms}ms" for kt in res.key_timings)
+        lines.extend(
+            f"  - gap {g.prev_key}->{g.next_key}: {g.gap_ms}ms" for g in res.gaps
+        )
         if res.messages:
             lines.append("Details:")
             lines.extend(f"  * {m}" for m in res.messages)

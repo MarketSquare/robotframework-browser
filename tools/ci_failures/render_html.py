@@ -539,7 +539,7 @@ def _log_html(entries: tuple[LogLine, ...]) -> str:
     if not entries:
         return ""
     origins = {e.origin for e in entries if e.origin}
-    note = _origin_note(sorted(origins)[0]) if len(origins) == 1 else ""
+    note = _origin_note(min(origins)) if len(origins) == 1 else ""
     shown_at = [
         position
         for position, entry in enumerate(entries)

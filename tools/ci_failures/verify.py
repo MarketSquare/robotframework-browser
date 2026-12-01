@@ -120,7 +120,7 @@ class Git:
                 f"https://github.com/{github.REPO}.git`, then "
                 f"`git fetch upstream {github.BRANCH}`."
             )
-        remote = "upstream" if "upstream" in remotes else sorted(remotes)[0]
+        remote = "upstream" if "upstream" in remotes else min(remotes)
         return f"{remote}/{github.BRANCH}"
 
     def resolves(self, sha: str) -> bool:

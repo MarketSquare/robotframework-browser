@@ -239,7 +239,7 @@ def rfbrowser_init(
         pw_browser_path = os.environ.get(PLAYWRIGHT_BROWSERS_PATH)
         with contextlib.suppress(ValueError):
             pw_browser_path = int(pw_browser_path)  # type: ignore
-        install_dir = pw_browser_path if pw_browser_path else INSTALLATION_DIR
+        install_dir = pw_browser_path or INSTALLATION_DIR
         log(
             f"Installing browser {browser_as_str}binaries to {install_dir}",
             silent_mode,

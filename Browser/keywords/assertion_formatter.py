@@ -61,12 +61,12 @@ class Formatter(ASFormatter, LibraryComponent):
         return name.replace("_", " ").title()
 
     def _convert_scope_to_strings(self, scopes: list) -> list:
-        scopes_str = []
-        for rule_name, rule_method in FormatRules.items():
-            for scope in scopes:
-                if scope == rule_method:
-                    scopes_str.append(rule_name)
-        return scopes_str
+        return [
+            rule_name
+            for rule_name, rule_method in FormatRules.items()
+            for scope in scopes
+            if scope == rule_method
+        ]
 
     def get_formatter(self, keyword: str) -> list:
         stack = self.assertion_formatter_stack.get()

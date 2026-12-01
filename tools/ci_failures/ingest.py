@@ -586,7 +586,7 @@ def backfill_attempts(
             "UPDATE leg SET attempt = ? WHERE artifact_id = ? AND attempt IS NULL",
             [(a.attempt, a.id) for a in artifacts],
         )
-        filled += cursor.rowcount if cursor.rowcount > 0 else 0
+        filled += max(0, cursor.rowcount)
         connection.commit()
     unresolved = connection.execute(
         "SELECT COUNT(*) FROM leg WHERE attempt IS NULL"

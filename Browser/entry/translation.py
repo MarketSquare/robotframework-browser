@@ -109,11 +109,11 @@ def compare_translation(filename: Path, library_translation: dict):
             continue
         if project_kw_data["sha256"] != lib_kw_data["sha256"]:
             table_body.append(_table_doc_updated(lib_kw, max_kw_lenght, DOC_CHANGED))
-    for project_kw in project_translation:
-        if project_kw not in library_translation:
-            table_body.append(
-                _table_doc_updated(project_kw, max_kw_lenght, NO_LIB_KEYWORD)
-            )
+    table_body.extend(
+        _table_doc_updated(project_kw, max_kw_lenght, NO_LIB_KEYWORD)
+        for project_kw in project_translation
+        if project_kw not in library_translation
+    )
     if not table_body:
         return []
 
