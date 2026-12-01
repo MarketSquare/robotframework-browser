@@ -224,7 +224,7 @@ class Coverage(LibraryComponent):
                         input_folder=str(tmp_path),
                         output_folder=str(output_folder),
                         config=str(config_file) if config_file else "",
-                        name=name if name else "",
+                        name=name or "",
                         reports=reports,
                     )
                 )

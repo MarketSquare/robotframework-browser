@@ -24,7 +24,7 @@ from .locate import (
 # never named, because "IF/ELSE ROOT" is not an answer to "which keyword broke".
 _NAMEABLE = {"KEYWORD", "SETUP", "TEARDOWN"}
 
-# "Rebot 7.1.1 (Python 3.13.15 on linux)"
+# Example generator: "Rebot 7.1.1 (Python 3.13.15 on linux)"
 _GENERATOR = re.compile(
     r"^\S+ (?P<rf>[\d.]+\S*) \(Python (?P<python>[\d.]+\S*) on (?P<platform>\w+)\)"
 )

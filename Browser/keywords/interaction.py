@@ -1222,10 +1222,7 @@ class Interaction(LibraryComponent):
                 "Use timedelta with units ('ms' or 's') instead."
             )
             delay = timedelta(milliseconds=delay)
-            # ToDo: add in 15.0.0
-            # raise ValueError(
-            #     "Argument type ``int`` for 'delay' in milliseconds has been changed to `timedelta` in Browser 14.0.0. Use Robot Framework time format instead."
-            # )
+            # TODO: planned for 15.0.0: fail on int 'delay', which Browser 14.0.0 replaced with timedelta.
         with self.playwright.grpc_channel() as stub:
             if x and y:
                 self.mouse_move(x, y)
@@ -1561,10 +1558,7 @@ class Interaction(LibraryComponent):
                 "Use timedelta with units ('ms' or 's') instead."
             )
             delay = timedelta(milliseconds=delay)
-            # TODO: add in 15.0.0
-            # raise ValueError(
-            #     "Argument type ``int`` for 'delay' in milliseconds has been changed to `timedelta` in Browser 14.0.0. Use Robot Framework time format instead."
-            # )
+            # TODO: planned for 15.0.0: fail on int 'delay', which Browser 14.0.0 replaced with timedelta.
         with self.playwright.grpc_channel() as stub:
             response = stub.KeyboardInput(
                 Request().KeyboardInputOptions(

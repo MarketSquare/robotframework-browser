@@ -82,8 +82,7 @@ with Path("Browser/browser.pyi").open("w", encoding="utf-8") as stub_file:
     with Path("mypy_stub/Browser/browser.pyi").open("r", encoding="utf-8") as init_file:
         stub_file.write(init_file.read())
     stub_file.write("\n")
-    for line in parse_kw_stubs():
-        stub_file.write(line)
+    stub_file.writelines(parse_kw_stubs())
 
 # Custom converter types only document and check; Python callers pass plain values
 # (ADR 0006: widen only here).
@@ -112,7 +111,7 @@ def widened(line: str) -> str:
 
 lines = []
 with Path("Browser/browser.pyi").open("r", encoding="utf-8") as stub_file:
-    for line in stub_file.readlines():
+    for line in stub_file:
         if "from robotlibcore import DynamicCore" in line:
             lines.append("from robotlibcore import DynamicCore # type: ignore\n")
         else:
