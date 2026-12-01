@@ -922,7 +922,7 @@ def {name}(self, {", ".join(argument_names_and_default_values_texts)}):
                 component, name, types.MethodType(component.__dict__[name], component)
             )
         except SyntaxError as e:
-            raise DataError(f"{e.msg} in {name}")
+            raise DataError(f"{e.msg} in {name}") from e
 
     def call_js_keyword(self, keyword_name: str, /, **args) -> Any:
         """Calls the function ``keyword_name`` of a ``jsextension`` module and returns

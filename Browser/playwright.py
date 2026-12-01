@@ -427,10 +427,10 @@ class Playwright(LibraryComponent):
             _log_load_report(error)
             if original_error:
                 raise
-            raise AssertionError(error.details())
+            raise AssertionError(error.details()) from error
         except Exception as error:
             logger.debug(f"Unknown error received: {error}")
-            raise AssertionError(str(error))
+            raise AssertionError(str(error)) from error
 
     def close(self):
         if self._auto_closing_level == AutoClosingLevel.KEEP:
