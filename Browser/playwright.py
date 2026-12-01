@@ -197,7 +197,6 @@ class Playwright(LibraryComponent):
                     time.sleep(
                         1
                     )  # To overcome problem with macOS Sonoma and hanging process
-                return process
             except RuntimeError as err:
                 if process:
                     close_process_tree(process)
@@ -213,6 +212,8 @@ class Playwright(LibraryComponent):
                     raise
                 logger.info(f"Retrying Playwright startup after: {err}")
                 time.sleep(0.25)
+            else:
+                return process
 
     @cached_property
     def _rfbrowser_dir(self) -> Path:
@@ -385,10 +386,11 @@ class Playwright(LibraryComponent):
                             f"Port {self.port} is served by Playwright process "
                             f"{served_by}, not by process {process.pid} started here."
                         )
-                    return
                 except grpc.RpcError as err:
                     logger.debug(err)
                     time.sleep(0.1)
+                else:
+                    return
         raise RuntimeError(
             f"Could not connect to the playwright process at {self.host}:{self.port}."
         )
@@ -424,7 +426,7 @@ class Playwright(LibraryComponent):
         except grpc.RpcError as error:
             _log_load_report(error)
             if original_error:
-                raise error
+                raise
             raise AssertionError(error.details())
         except Exception as error:
             logger.debug(f"Unknown error received: {error}")
@@ -464,11 +466,12 @@ class Playwright(LibraryComponent):
                     playwright_process.send_signal(signal.SIGTERM)
                     playwright_process.wait(timeout=10)
                     logger.info("Playwright process exited gracefully")
-                    return
                 except Exception as exc:
                     logger.debug(
                         f"Graceful shutdown failed, falling back to kill: {exc}"
                     )
+                else:
+                    return
             close_process_tree(playwright_process)
         else:
             logger.trace("Disconnected from external Playwright process")

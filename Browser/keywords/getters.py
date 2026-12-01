@@ -1072,7 +1072,7 @@ class Getters(LibraryComponent):
                 and error.details().startswith("Error: page.waitForSelector:")
             ):
                 return []
-            raise error
+            raise
 
     @keyword(tags=("Getter", "PageContent"))
     def get_element_by_role(

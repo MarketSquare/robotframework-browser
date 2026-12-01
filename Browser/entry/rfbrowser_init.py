@@ -116,9 +116,10 @@ def _log_progress_update(last_file_msg, message):
         if file_msg.strip() and last_file_msg.split("%")[0] != file_msg.split("%")[0]:
             log(file_msg.strip("\n"))
             return file_msg
-        return last_file_msg
     except Exception as error:
         log(f"Could not log line, suppress error {error}")
+    else:
+        return last_file_msg
 
 
 def _unix_process_executor_with_bar(command, cwd=None, silent_mode=False):
@@ -185,12 +186,12 @@ def _check_npm():
         subprocess.CalledProcessError,
         FileNotFoundError,
         PermissionError,
-    ) as exception:
+    ):
         log(
             "Couldn't execute npm. Please ensure you have node.js and npm installed and in PATH."
             "See https://nodejs.org/ for documentation"
         )
-        raise exception
+        raise
 
 
 def _process_poller(process: subprocess.Popen, silent_mode: bool):

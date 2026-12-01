@@ -227,13 +227,13 @@ def init(ctx, skip_browsers, with_deps, browser):
     try:
         rfbrowser_init(skip_browsers, silent_mode, with_deps, browser)
         write_marker(silent_mode)
-    except Exception as err:
+    except Exception:
         write_marker(silent_mode)
         log(traceback.format_exc())
         _python_info()
         _node_info()
         log_install_dir()
-        raise err
+        raise
 
 
 @cli.command()
