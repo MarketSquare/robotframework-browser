@@ -18,7 +18,7 @@ from typing import NamedTuple
 
 from robot.running.arguments.typeconverters import TypeConverter
 from robot.running.arguments.typeinfo import TypeInfo
-from robotlibcore import DynamicCore  # type: ignore
+from robotlibcore import DynamicCore  # type: ignore[import-untyped]
 
 from .utils.data_types import RobotTypeConverter
 

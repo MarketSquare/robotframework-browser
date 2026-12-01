@@ -27,5 +27,5 @@ def transform(
         wait_until_network_is_idle_file = ROBOCOP_TRANSFORMER_DIR / "network_idle.py"
         cmd.append("--select")
         cmd.append(str(wait_until_network_is_idle_file))
-    cmd.extend([str(item) for item in path])  # type: ignore
+    cmd.extend([str(item) for item in path])  # type: ignore[attr-defined]
     subprocess.run(cmd, check=False)

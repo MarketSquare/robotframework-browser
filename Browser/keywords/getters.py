@@ -16,7 +16,7 @@ import re
 from contextlib import suppress
 from typing import Any
 
-import grpc  # type: ignore
+import grpc  # type: ignore[import-untyped]
 import yaml
 from assertionengine import (
     AssertionOperator,
@@ -1675,7 +1675,7 @@ class Getters(LibraryComponent):
         if return_names and isinstance(result, ElementState):
             state_list = [flag.name for flag in ElementState if flag in result]
             logger.info(f"States are: {state_list}")
-            return state_list  # type: ignore
+            return state_list  # type: ignore[return-value]
         return result
 
     @keyword(tags=("Getter", "Assertion", "PageContent"))

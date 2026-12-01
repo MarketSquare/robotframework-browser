@@ -294,7 +294,7 @@ class LibraryComponent:
                     logger.trace(
                         "Getting CryptoLibrary failed, trying to import directly."
                     )
-                    from CryptoLibrary.utils import CryptoUtility  # type: ignore  # noqa
+                    from CryptoLibrary.utils import CryptoUtility  # type: ignore[import-untyped]  # noqa: PLC0415
 
                     self._crypto = CryptoUtility()
             except ImportError:

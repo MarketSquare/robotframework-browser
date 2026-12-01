@@ -37,7 +37,7 @@ from robot.libraries.BuiltIn import EXECUTION_CONTEXTS, BuiltIn
 from robot.running.arguments import PythonArgumentParser
 from robot.utils import printable_name, secs_to_timestr, timestr_to_secs
 from robot.utils.robottypes import is_falsy
-from robotlibcore import DynamicCore, PluginParser  # type: ignore
+from robotlibcore import DynamicCore, PluginParser  # type: ignore[import-untyped]
 
 from .base import ContextCache, LibraryComponent
 from .generated.playwright_pb2 import Request, Response
@@ -1064,7 +1064,7 @@ def {name}(self, {", ".join(argument_names_and_default_values_texts)}):
         if self._auto_closing_level in [AutoClosingLevel.TEST, AutoClosingLevel.SUITE]:
             try:
                 self._execution_stack.append(
-                    []  # type: ignore
+                    []  # type: ignore[arg-type]
                     if self._playwright is None
                     else self._playwright_state._get_browser_catalog()
                 )
@@ -1080,7 +1080,7 @@ def {name}(self, {", ".join(argument_names_and_default_values_texts)}):
         if self._auto_closing_level == AutoClosingLevel.TEST:
             try:
                 self._execution_stack.append(
-                    []  # type: ignore
+                    []  # type: ignore[arg-type]
                     if self._playwright is None
                     else self._playwright_state._get_browser_catalog()
                 )

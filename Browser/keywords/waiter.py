@@ -242,9 +242,9 @@ class Waiter(LibraryComponent):
         with self.playwright.grpc_channel() as stub:
             options: dict[str, int] = {}
             if polling != "raf":
-                options["polling"] = self.convert_timeout(polling)  # type: ignore
+                options["polling"] = self.convert_timeout(polling)  # type: ignore[arg-type, assignment]
             if timeout:
-                options["timeout"] = self.convert_timeout(timeout)  # type: ignore
+                options["timeout"] = self.convert_timeout(timeout)  # type: ignore[assignment]
             options_json = json.dumps(options)
             response = stub.WaitForFunction(
                 Request().WaitForFunctionOptions(

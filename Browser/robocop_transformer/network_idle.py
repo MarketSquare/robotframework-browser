@@ -13,7 +13,7 @@
 # limitations under the License.
 import string
 
-from robocop.formatter.formatters import Formatter  # type: ignore
+from robocop.formatter.formatters import Formatter  # type: ignore[import-untyped]
 from robot.api.parsing import Token
 from robot.parsing.model.statements import KeywordCall
 
