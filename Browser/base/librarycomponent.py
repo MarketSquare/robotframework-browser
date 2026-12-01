@@ -274,10 +274,11 @@ class LibraryComponent:
             try:
                 plain_text = self._crypto.decrypt_text(secret)
                 logger.trace("Successfully decrypted secret with CryptoLibrary.")
-                return plain_text
             except Exception as excep:
                 logger.warn(excep)
                 logger.trace(traceback.format_exc())
+            else:
+                return plain_text
         return secret
 
     def _import_crypto_library(self):

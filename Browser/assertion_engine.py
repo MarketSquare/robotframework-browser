@@ -65,7 +65,7 @@ def with_assertion_polling(wrapped, instance, args, kwargs):
                 elapsed = time.monotonic() - start
                 elapsed_retries = time.monotonic() - retries_start
                 if elapsed >= timeout or elapsed_retries >= retry_assertions_until:
-                    raise e
+                    raise
                 tries += 1
                 if timeout - elapsed > 0.01:  # noqa: PLR2004
                     time.sleep(0.01)

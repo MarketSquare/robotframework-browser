@@ -784,10 +784,11 @@ class PlaywrightState(LibraryComponent):
         try:
             self.switch_browser(existing_browser_id)
             logger.info(f"Reusing existing browser with id: {existing_browser_id}")
-            return existing_browser_id
         except AssertionError:
             self.browser_arg_mapping.pop(parameter_hash, None)
             return None
+        else:
+            return existing_browser_id
 
     def _get_parameter_hash(self, params: dict[str, Any]) -> int:
         params.pop("reuse_existing", None)
@@ -1130,7 +1131,7 @@ class PlaywrightState(LibraryComponent):
                             )
                         )
                     )
-                except Exception as e:
+                except Exception:
                     if browser_id in existing_browser_ids:
                         self.close_context()
                         self.switch_browser(previously_active_browser_id)
@@ -1141,7 +1142,7 @@ class PlaywrightState(LibraryComponent):
                     else:
                         self.close_browser()
                         logger.debug("Teardown: Closed new persistent context.")
-                    raise e
+                    raise
             video_path = self._cache_context(
                 response.id, params.get("recordVideo"), json.loads(response.video)
             )

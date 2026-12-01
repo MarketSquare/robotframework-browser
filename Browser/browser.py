@@ -1198,7 +1198,7 @@ def {name}(self, {", ".join(argument_names_and_default_values_texts)}):
                 )
                 sys.__stdout__.flush()
                 input()
-            raise e
+            raise
         finally:
             self._remove_failed_pages(self._failed_page_tokens.pop())
             if (
