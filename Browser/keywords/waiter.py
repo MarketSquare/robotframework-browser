@@ -139,7 +139,7 @@ class Waiter(LibraryComponent):
                                 function=state.name,
                                 timeout=timeout_as_str,
                             )
-                            raise AssertionError(message)
+                            raise AssertionError(message) from error
                         raise
         else:
             self.wait_for_function(
@@ -227,7 +227,7 @@ class Waiter(LibraryComponent):
                         message = message.format(
                             selector=selector, function=function, timeout=timeout_as_str
                         )
-                        raise AssertionError(message)
+                        raise AssertionError(message) from error
                     raise
 
     def _wait_for_function(
