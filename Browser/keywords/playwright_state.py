@@ -556,8 +556,9 @@ class PlaywrightState(LibraryComponent):
         Returns a stable identifier for the connected browser.
 
         *Arguments:*
-          - ``wsEndpoint``: Address to connect to. Either ``ws://`` or ``http://`` if
-                cdp is used.
+          - ``wsEndpoint``: A Playwright browser server WebSocket address (``ws://``
+                or ``wss://``). With ``use_cdp=True``, use a Chromium browser-level
+                CDP URL (``ws://`` or ``wss://``) or an HTTP debugging address.
           - ``browser``: Opens the specified browser. Defaults to ``chromium``.
           - ``use_cdp``: Connect to browser via Chrome DevTools Protocol. Defaults to
                 False. Works only with Chromium based browsers.
@@ -565,11 +566,21 @@ class PlaywrightState(LibraryComponent):
                 connection to be established. Defaults to 30 seconds. The timeout can
                 not be disabled; ``0`` also means 30 seconds.
 
-        To connect to a browser via Chrome DevTools Protocol, the browser must be started with this protocol enabled.
-        This is typically done by starting a Chrome browser with the argument ``--remote-debugging-port=9222`` or similar.
-        When the browser is running with activated CDP, it is possible to connect to it either with websockets (``ws://``)
-        or via HTTP (``http://``). The HTTP connection can be used when ``use_cdp`` is set to True.
-        A typical address for a CDP connection is ``http://127.0.0.1:9222``.
+        For local Chromium, start the browser with CDP debugging enabled, for example
+        with ``--remote-debugging-port=9222``. Pass an address such as
+        ``http://127.0.0.1:9222`` with ``use_cdp=True``.
+
+        A hosted Chrome service may issue a browser-level ``wss://`` endpoint.
+        Pass the complete URL, including any path and query, with ``use_cdp=True``.
+        [https://cloudbrowser.tv/docs/connections|Cloudbrowser's connection guide]
+        describes one hosted service that issues browser-level CDP over ``wss://``.
+
+        | ${browser}=    `Connect To Browser`    %{BROWSER_CDP_URL}    browser=chromium    use_cdp=${TRUE}
+        | @{browsers}=    `Get Browser Ids`
+        | Should Contain    ${browsers}    ${browser}
+
+        Keep credential-bearing URLs and generated logs private. Browser can log the
+        resolved endpoint even when you supply it through an environment variable.
 
         [https://forum.robotframework.org/t//4242|Comment >>]
         """
