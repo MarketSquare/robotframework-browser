@@ -10,6 +10,7 @@ Open Firefox
     Open Browser And Assert Login Page    firefox
 
 Open Chrome
+    [Tags]    install-smoke
     Open Browser And Assert Login Page    chromium
 
 New Browser Does Not Open A Page
@@ -408,7 +409,7 @@ Launch Browser Server Generated wsEndpoint
     [Teardown]    Close Browser Server    ${wsEndpoint}
 
 Launch Browser Server Via CLI
-    [Tags]    no-docker-pr
+    [Tags]    no-docker-pr    install-smoke
     ${python} =    Get Python Binary Path
     Start Process
     ...    ${python}

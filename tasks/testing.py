@@ -219,7 +219,13 @@ def _clean_pabot_results(rc: int):
 
 @task(clean_atest)
 def atest_robot(
-    c, smoke=False, suite=None, batteries=False, parallel=False, browser=None
+    c,
+    smoke=False,
+    suite=None,
+    include=None,
+    batteries=False,
+    parallel=False,
+    browser=None,
 ):
     """Run atest with Robot Framework, each run starting its own Node.js process
 
@@ -229,6 +235,7 @@ def atest_robot(
     Arguments:
         smoke: If true, runs only tests that take less than 500ms.
         suite: Select which suite to run.
+        include: Select tests by tag, for example install-smoke.
         batteries: If true, includes BrowserBatteries in the test run.
         parallel: If true, runs the suites with pabot, one process per CPU but
             one, and every pabot process starts its own Node.js process.
@@ -249,6 +256,8 @@ def atest_robot(
         args.extend(_get_listener_args())
         if suite:
             args.extend(["--suite", suite])
+        if include:
+            args.extend(["--include", include])
         if batteries:
             args.extend(["--pythonpath", _batteries(batteries)])
         rc = _run_pabot(args)
@@ -276,6 +285,8 @@ def atest_robot(
     command_args.extend(browser_args)
     if suite:
         command_args.extend(["--suite", suite])
+    if include:
+        command_args.extend(["--include", include])
     if batteries:
         batteries_dir = _batteries(batteries)
         command_args.extend(["--pythonpath", batteries_dir])

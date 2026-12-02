@@ -6,6 +6,7 @@ Test Setup     Ensure Open Page    ${LOGIN_URL}
 
 *** Test Cases ***
 Click Button
+    [Tags]    install-smoke
     Click    css=input#login_button
     Get Text    text=Login failed. Invalid user name and/or password.
 

@@ -5,6 +5,7 @@ Suite Setup    Open Headless Chrome
 
 *** Test Cases ***
 Save As PDF With Default Options
+    [Tags]    install-smoke
     ${pdf1} =    Save Page As Pdf    ${OUTPUT_DIR}${/}welcome1.pdf
     ${pdf2} =    Save Page As Pdf    welcome2.pdf
     ${pdf3} =    Save Page As Pdf    foor/bar/welcome3.pdf
