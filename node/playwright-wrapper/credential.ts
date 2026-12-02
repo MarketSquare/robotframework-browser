@@ -61,16 +61,22 @@ export async function getCredential(
 ): Promise<pb.Response_GetCredential> {
     exists(context, 'Tried to get credential, no open context');
     const options: any = {};
+    const criteria: string[] = [];
     const { id, rpId } = request;
     if (id !== 'ROBOT_FRAMEWORK_BROWSER_NO_SET') {
         logger.info(`Get credential with id: ${id}`);
         options.id = id;
+        criteria.push(`id "${id}"`);
     }
     if (rpId !== 'ROBOT_FRAMEWORK_BROWSER_NO_SET') {
         logger.info(`Get credential with rpId: ${rpId}`);
         options.rpId = rpId;
+        criteria.push(`rpId "${rpId}"`);
     }
     const [credential] = await context.credentials.get(options);
+    if (credential === undefined) {
+        throw new Error(`No credential found with ${criteria.join(' and ')}.`);
+    }
     // Never stringify the whole credential: it carries privateKey, and this log
     // goes to playwright-log.txt, which is written by default.
     logger.info(`Retrieved credential with id: ${credential.id}`);

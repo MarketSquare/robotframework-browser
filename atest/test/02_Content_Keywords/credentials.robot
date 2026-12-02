@@ -99,12 +99,12 @@ Delete Credential
     ${credential} =    Get Credential    id_=${id}
     Should Be Equal    ${credential["id"]}    ${id}
     Delete Credential    id_=${id}
-    Get Credential Should Fail
+    Get Credential Should Fail    ${id}
     Delete Credential    id_=${id}
 
 Get Credential Without Creating Credential
     New Page    ${CREDENTIAL_URL}
-    Get Credential Should Fail
+    Get Credential Should Fail    does-not-exist
 
 *** Keywords ***
 Credential Test Setup
@@ -123,15 +123,7 @@ Compare Credentials
     Should Be Equal    ${expected["publicKey"].value}    ${actual["publicKey"].value}
 
 Get Credential Should Fail
-    VAR    ${Failed} =    ${False}
-    TRY
-        Get Credential    id_=invalid
-    EXCEPT    TypeError*    type=GLOB    AS    ${error}
-        Log    ${error}
-        VAR    ${Failed} =    ${True}
-    END
-    IF    ${Failed}
-        Log    Credential retrieval failed as expected.
-    ELSE
-        Fail    Credential retrieval did not fail as expected.
-    END
+    [Arguments]    ${id}
+    Run Keyword And Expect Error
+    ...    Error: No credential found with id "${id}".
+    ...    Get Credential    id_=${id}
