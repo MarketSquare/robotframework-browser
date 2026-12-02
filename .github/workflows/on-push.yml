@@ -797,7 +797,6 @@ jobs:
     steps: *atest_wheel_steps
 
   atest-wheel-intel:
-    if: github.event_name == 'schedule'
     needs:
       - build_wheels
       - build_wheels_intel
