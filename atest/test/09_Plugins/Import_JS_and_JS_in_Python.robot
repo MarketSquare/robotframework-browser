@@ -15,6 +15,7 @@ Test Tags        no-iframe
 
 *** Test Cases ***
 Calling Custom Js Keyword
+    [Tags]    install-smoke
     New Page    ${LOGIN_URL}
     Get Text    h1    ==    Login Page
     MyFunkyKeyword    h1

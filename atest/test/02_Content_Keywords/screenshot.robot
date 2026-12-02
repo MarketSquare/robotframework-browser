@@ -13,6 +13,7 @@ Screenshot By Default Filename
     [Teardown]    Remove File    ${OUTPUT_DIR}/browser/screenshot/*.png
 
 Screenshotting By Custom Path
+    [Tags]    install-smoke
     Take Screenshot    ${TestScreenshot}
     File Should Exist    ${TestScreenshot}.png
     [Teardown]    Remove File    ${TestScreenshot}.png

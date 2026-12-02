@@ -279,6 +279,11 @@ for **route rules** it is `atest/test/02_Content_Keywords/route_rules.robot`.
 | `tidy-transformer` | always: the file is input data for the `rfbrowser transform` tests |
 | `not-implemented` | always |
 
+`install-smoke` works the other way: the scheduled Intel macOS job runs only the tests that
+carry it (`inv atest-robot --include install-smoke`). It marks the few tests that prove an
+installed wheel starts its Node.js and drives Chromium. Tag a test only when it checks the
+installation, never to cover a feature: every other job runs the whole suite.
+
 ## Running acceptance tests
 
 The commands are in `AGENTS.md`, section "Build and test". What catches people out:

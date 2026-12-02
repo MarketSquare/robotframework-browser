@@ -707,7 +707,7 @@ jobs:
       - name: Run Robot Framework tests on Windows or macOS
         if: ${{ !startsWith(matrix.os, 'ubuntu') }}
         run: |
-          inv atest-robot --parallel --browser ${{ env.ATEST_BROWSER }}
+          inv atest-robot ${{ env.ATEST_SELECTION || '--parallel' }} --browser ${{ env.ATEST_BROWSER }}
       - uses: actions/upload-artifact@v7
         if: ${{ always() }}
         with:
@@ -815,8 +815,11 @@ jobs:
     env:
       SYS_VAR_CI_INSTALL_TEST: 1
       NO_BUILD: ""
-      # This runner takes 650-920 s for the suite that the others run in 3 minutes.
-      ATEST_TIMEOUT: 1500
+      # GitHub's Intel runner took 650-1500 s and more for the suite that the
+      # others run in 3 minutes, and timed out most nights. Every other job runs
+      # the whole suite, so this one runs only the tests that prove the macOS x64
+      # wheel installs, starts its Node.js and drives Chromium, one at a time.
+      ATEST_SELECTION: --include install-smoke
     steps: *atest_wheel_steps
 
   docker_image:
