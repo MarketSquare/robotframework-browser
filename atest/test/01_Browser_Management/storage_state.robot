@@ -282,7 +282,7 @@ Save Storage State Without Credentials Omits WebAuthn Credentials
     ${state} =    Save Storage State
     Set Storage State    ${state}
     Run Keyword And Expect Error
-    ...    TypeError: Cannot read properties of undefined (reading 'id')
+    ...    Error: No credential found with rpId "localhost".
     ...    Get Credential    rpId=localhost
 
 *** Keywords ***
