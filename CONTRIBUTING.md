@@ -78,8 +78,10 @@ issue type decides what is listed:
 When a discussion changes an issue's scope or a decision in it, update the issue body, as #5109 does with its
 "Scope changed" note. The release notes are written from the body.
 
-`gh issue create` cannot set the issue type. Set it in the web UI, or with the GraphQL `updateIssue` mutation and
-an id from `repository(owner: "MarketSquare", name: "robotframework-browser") { issueTypes(first: 10) { nodes { id name } } }`.
+With GitHub CLI 2.104.0 or newer, `gh issue create --type Bug` sets the issue type, and `--parent <number>` makes
+the new issue a sub-issue. For an existing issue, set the type in the web UI, or with the GraphQL `updateIssue`
+mutation and an id from
+`repository(owner: "MarketSquare", name: "robotframework-browser") { issueTypes(first: 10) { nodes { id name } } }`.
 
 ## Testing
 
