@@ -1879,16 +1879,16 @@ watch = [{ name = "pytest-watch", specifier = ">=4.2.0" }]
 
 [[package]]
 name = "robotframework-crypto"
-version = "0.4.2"
+version = "1.0.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pynacl" },
     { name = "questionary" },
     { name = "robotframework" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/b7/3b/10c8907d2e4114ac2f8bc0352a8219cb2a6ae672af1e4d4934a0a783510d/robotframework-crypto-0.4.2.tar.gz", hash = "sha256:25dcf9475ff54b8c0d2f8dacfab048c369779d73e5155eec0422e11d3633ef83", size = 76452, upload-time = "2024-12-07T12:24:03.405Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/43/36/6eac582e6e06980742c91571415d3fd5bb425ccbf9a9fb2fc1e20f3bd800/robotframework_crypto-1.0.0.tar.gz", hash = "sha256:6f0dcffa595b8591ebde8b434a85d112d337b8bd5aee023eaf7ac69eeb37b1ad", size = 120447, upload-time = "2026-11-28T20:32:05.791Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/72/4d/5725ff5636d14050c4c47c0cde61bb955365344228587b11da47d735df0a/robotframework_crypto-0.4.2-py3-none-any.whl", hash = "sha256:02fe64d65531ff9a0edc8145a5d853be6c97a59c3b905c584b53a245a68a7edf", size = 22386, upload-time = "2024-12-07T12:24:01.466Z" },
+    { url = "https://files.pythonhosted.org/packages/2e/2f/31dccc20b9370f28776701daab0b8371bbf5d6651696492d56e068a751ef/robotframework_crypto-1.0.0-py3-none-any.whl", hash = "sha256:34c0cb02aeccfbd75eb46f09c500f02f53dbddcb2d5a0bf2f7f8dbb73b72687f", size = 32743, upload-time = "2026-11-28T20:32:06.9Z" },
 ]
 
 [[package]]
