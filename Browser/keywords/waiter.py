@@ -160,10 +160,8 @@ class Waiter(LibraryComponent):
         selector = self.resolve_selector(selector)
         with self.playwright.grpc_channel() as stub:
             options: dict[str, object] = {"state": state.name}
-            if timeout is not None:
+            if timeout:
                 options["timeout"] = self.get_timeout(timeout)
-            else:
-                options["timeout"] = self.timeout
             options_json = json.dumps(options)
             response = stub.WaitForElementsState(
                 Request().ElementSelectorWithOptions(

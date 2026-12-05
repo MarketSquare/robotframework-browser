@@ -339,13 +339,14 @@ describe('addScriptTag', () => {
 describe('waitForElementState', () => {
     beforeEach(() => {
         jest.clearAllMocks();
+        jest.restoreAllMocks();
     });
 
-    it('waits for visible then stable under a single timeout budget', async () => {
+    it('waits for visible, stable, and visible again under a single timeout budget', async () => {
         const order: string[] = [];
         const element = {
-            waitForElementState: jest.fn().mockImplementation(async () => {
-                order.push('stable');
+            waitForElementState: jest.fn().mockImplementation(async (state: string) => {
+                order.push(state);
             }),
             dispose: jest.fn().mockResolvedValue(undefined),
         };
@@ -365,28 +366,78 @@ describe('waitForElementState', () => {
             makeMockState(),
         );
 
-        expect(order).toEqual(['visible', 'handle', 'stable']);
+        expect(order).toEqual(['visible', 'handle', 'stable', 'visible']);
         expect(locator.waitFor).toHaveBeenCalledWith({ state: 'visible', timeout: 1000 });
-        expect(element.waitForElementState).toHaveBeenCalledWith('stable', { timeout: expect.any(Number) });
+        expect(element.waitForElementState).toHaveBeenNthCalledWith(1, 'stable', { timeout: expect.any(Number) });
+        expect(element.waitForElementState).toHaveBeenNthCalledWith(2, 'visible', { timeout: expect.any(Number) });
         expect(element.dispose).toHaveBeenCalledTimes(1);
     });
 
-    it('throws timeout error when element detaches before handle is acquired for stable', async () => {
+    it.each([{ state: 'stable' }, { state: 'stable', timeout: 0 }])(
+        'uses Playwright default timeout without sending 0 for options %j',
+        async (options) => {
+            const element = {
+                waitForElementState: jest.fn().mockResolvedValue(undefined),
+                dispose: jest.fn().mockResolvedValue(undefined),
+            };
+            const locator = {
+                waitFor: jest.fn().mockResolvedValue(undefined),
+                elementHandle: jest.fn().mockResolvedValue(element),
+            };
+            mockFindLocator.mockResolvedValue(locator as any);
+
+            await waitForElementState(
+                { selector: '#victim', options: JSON.stringify(options), strict: true },
+                makeMockState(),
+            );
+
+            expect(locator.waitFor).toHaveBeenCalledWith({ state: 'visible', timeout: undefined });
+            expect(locator.elementHandle).toHaveBeenCalledWith({ timeout: undefined });
+            expect(element.waitForElementState).toHaveBeenNthCalledWith(1, 'stable', { timeout: undefined });
+            expect(element.waitForElementState).toHaveBeenNthCalledWith(2, 'visible', { timeout: undefined });
+            expect(element.dispose).toHaveBeenCalledTimes(1);
+        },
+    );
+
+    it('throws timeout error using performance.now() when budget expires before stable check', async () => {
+        const nowSpy = jest.spyOn(performance, 'now');
+        nowSpy.mockReturnValueOnce(1000).mockReturnValueOnce(1500);
+
         const locator = {
             waitFor: jest.fn().mockResolvedValue(undefined),
-            elementHandle: jest.fn().mockResolvedValue(null),
+            elementHandle: jest.fn(),
         };
         mockFindLocator.mockResolvedValue(locator as any);
 
         await expect(
             waitForElementState(
-                {
-                    selector: '#victim',
-                    options: JSON.stringify({ state: 'stable', timeout: 500 }),
-                    strict: true,
-                } as any,
+                { selector: '#victim', options: JSON.stringify({ state: 'stable', timeout: 500 }), strict: true },
                 makeMockState(),
             ),
         ).rejects.toThrow('Timeout 500ms exceeded');
+        expect(locator.elementHandle).not.toHaveBeenCalled();
+    });
+
+    it('disposes the handle when the element becomes hidden after stable', async () => {
+        const element = {
+            waitForElementState: jest
+                .fn()
+                .mockResolvedValueOnce(undefined)
+                .mockRejectedValueOnce(new Error('Timeout 500ms exceeded')),
+            dispose: jest.fn().mockResolvedValue(undefined),
+        };
+        const locator = {
+            waitFor: jest.fn().mockResolvedValue(undefined),
+            elementHandle: jest.fn().mockResolvedValue(element),
+        };
+        mockFindLocator.mockResolvedValue(locator as any);
+
+        await expect(
+            waitForElementState(
+                { selector: '#victim', options: JSON.stringify({ state: 'stable', timeout: 500 }), strict: true },
+                makeMockState(),
+            ),
+        ).rejects.toThrow('Timeout 500ms exceeded');
+        expect(element.dispose).toHaveBeenCalledTimes(1);
     });
 });

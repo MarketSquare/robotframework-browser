@@ -23,7 +23,7 @@ Wait For Elements State Stable Fails When Hidden
     ...    *Timeout*
     ...    Wait For Elements State    \#victim    stable    500ms
 
-Wait For Elements State Stable Fails When Detached
+Wait For Elements State Stable Fails When Element Does Not Exist
     Select Options By    \#dropdown    value    True    attached
     Run Keyword And Expect Error
     ...    *Timeout*

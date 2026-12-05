@@ -280,26 +280,25 @@ export async function waitForElementState(
     ) {
         await locator.waitFor({ state: elementState, timeout: timeout });
     } else if (elementState === 'stable') {
-        const deadline = typeof timeout === 'number' && timeout > 0 ? Date.now() + timeout : undefined;
+        const effectiveTimeout = typeof timeout === 'number' && timeout > 0 ? timeout : undefined;
+        const deadline = effectiveTimeout !== undefined ? performance.now() + effectiveTimeout : undefined;
         const remainingTimeout = (): number | undefined => {
             if (deadline === undefined) {
-                return timeout;
+                return undefined;
             }
-            const remaining = deadline - Date.now();
+            const remaining = deadline - performance.now();
             if (remaining <= 0) {
-                throw new Error(`Timeout ${timeout}ms exceeded while waiting for element ${selector} to be stable.`);
+                throw new Error(
+                    `Timeout ${effectiveTimeout}ms exceeded while waiting for element ${selector} to be stable.`,
+                );
             }
             return remaining;
         };
-        await locator.waitFor({ state: 'visible', timeout: timeout });
+        await locator.waitFor({ state: 'visible', timeout: effectiveTimeout });
         const element = await locator.elementHandle({ timeout: remainingTimeout() });
-        if (!element) {
-            throw new Error(
-                `Timeout ${timeout !== undefined ? `${timeout}ms ` : ''}exceeded while waiting for element ${selector} to be stable.`,
-            );
-        }
         try {
             await element.waitForElementState('stable', { timeout: remainingTimeout() });
+            await element.waitForElementState('visible', { timeout: remainingTimeout() });
         } finally {
             await element.dispose();
         }
