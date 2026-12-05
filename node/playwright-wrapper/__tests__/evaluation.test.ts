@@ -342,11 +342,15 @@ describe('waitForElementState', () => {
         jest.restoreAllMocks();
     });
 
-    it('waits for visible, stable, and visible again under a single timeout budget', async () => {
+    it('waits for visible then stable under a single timeout budget and checks visibility again', async () => {
         const order: string[] = [];
         const element = {
             waitForElementState: jest.fn().mockImplementation(async (state: string) => {
                 order.push(state);
+            }),
+            isVisible: jest.fn().mockImplementation(async () => {
+                order.push('isVisible');
+                return true;
             }),
             dispose: jest.fn().mockResolvedValue(undefined),
         };
@@ -366,10 +370,10 @@ describe('waitForElementState', () => {
             makeMockState(),
         );
 
-        expect(order).toEqual(['visible', 'handle', 'stable', 'visible']);
+        expect(order).toEqual(['visible', 'handle', 'stable', 'isVisible']);
         expect(locator.waitFor).toHaveBeenCalledWith({ state: 'visible', timeout: 1000 });
-        expect(element.waitForElementState).toHaveBeenNthCalledWith(1, 'stable', { timeout: expect.any(Number) });
-        expect(element.waitForElementState).toHaveBeenNthCalledWith(2, 'visible', { timeout: expect.any(Number) });
+        expect(element.waitForElementState).toHaveBeenCalledTimes(1);
+        expect(element.waitForElementState).toHaveBeenCalledWith('stable', { timeout: expect.any(Number) });
         expect(element.dispose).toHaveBeenCalledTimes(1);
     });
 
@@ -378,6 +382,7 @@ describe('waitForElementState', () => {
         async (options) => {
             const element = {
                 waitForElementState: jest.fn().mockResolvedValue(undefined),
+                isVisible: jest.fn().mockResolvedValue(true),
                 dispose: jest.fn().mockResolvedValue(undefined),
             };
             const locator = {
@@ -393,8 +398,8 @@ describe('waitForElementState', () => {
 
             expect(locator.waitFor).toHaveBeenCalledWith({ state: 'visible', timeout: undefined });
             expect(locator.elementHandle).toHaveBeenCalledWith({ timeout: undefined });
-            expect(element.waitForElementState).toHaveBeenNthCalledWith(1, 'stable', { timeout: undefined });
-            expect(element.waitForElementState).toHaveBeenNthCalledWith(2, 'visible', { timeout: undefined });
+            expect(element.waitForElementState).toHaveBeenCalledTimes(1);
+            expect(element.waitForElementState).toHaveBeenCalledWith('stable', { timeout: undefined });
             expect(element.dispose).toHaveBeenCalledTimes(1);
         },
     );
@@ -418,12 +423,10 @@ describe('waitForElementState', () => {
         expect(locator.elementHandle).not.toHaveBeenCalled();
     });
 
-    it('disposes the handle when the element becomes hidden after stable', async () => {
+    it('fails without waiting and disposes the handle when the element becomes hidden after stable', async () => {
         const element = {
-            waitForElementState: jest
-                .fn()
-                .mockResolvedValueOnce(undefined)
-                .mockRejectedValueOnce(new Error('Timeout 500ms exceeded')),
+            waitForElementState: jest.fn().mockResolvedValue(undefined),
+            isVisible: jest.fn().mockResolvedValue(false),
             dispose: jest.fn().mockResolvedValue(undefined),
         };
         const locator = {
@@ -437,7 +440,8 @@ describe('waitForElementState', () => {
                 { selector: '#victim', options: JSON.stringify({ state: 'stable', timeout: 500 }), strict: true },
                 makeMockState(),
             ),
-        ).rejects.toThrow('Timeout 500ms exceeded');
+        ).rejects.toThrow('Element #victim became hidden while waiting for it to be stable.');
+        expect(element.waitForElementState).toHaveBeenCalledTimes(1);
         expect(element.dispose).toHaveBeenCalledTimes(1);
     });
 });

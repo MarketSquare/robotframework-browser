@@ -298,7 +298,9 @@ export async function waitForElementState(
         const element = await locator.elementHandle({ timeout: remainingTimeout() });
         try {
             await element.waitForElementState('stable', { timeout: remainingTimeout() });
-            await element.waitForElementState('visible', { timeout: remainingTimeout() });
+            if (!(await element.isVisible())) {
+                throw new Error(`Element ${selector} became hidden while waiting for it to be stable.`);
+            }
         } finally {
             await element.dispose();
         }

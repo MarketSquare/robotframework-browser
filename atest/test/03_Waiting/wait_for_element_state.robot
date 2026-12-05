@@ -38,6 +38,16 @@ Wait For Elements State Stable Honors Default Timeout
     ...    Wait For Elements State    \#victim    stable
     Max Elapsed    ${start}    5.0
 
+Wait For Elements State Zero Timeout Uses Library Timeout
+    Set Browser Timeout    2s    scope=Test
+    FOR    ${state}    IN    visible    stable
+        ${start} =    Evaluate    time.time()
+        Run Keyword And Expect Error
+        ...    *Timeout*
+        ...    Wait For Elements State    id=does-not-exist    ${state}    0s
+        Max Elapsed    ${start}    5.0
+    END
+
 Wait For Elements State Attached With Strict On WaitForElementsState
     Run Keyword And Expect Error
     ...    *strict mode violation*//div*resolved to 4 elements*
