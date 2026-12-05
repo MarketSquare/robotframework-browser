@@ -29,6 +29,15 @@ Wait For Elements State Stable Fails When Detached
     ...    *Timeout*
     ...    Wait For Elements State    \#victim    stable    500ms
 
+Wait For Elements State Stable Honors Default Timeout
+    Set Browser Timeout    2s    scope=Test
+    Select Options By    \#dropdown    value    True    visible
+    ${start} =    Evaluate    time.time()
+    Run Keyword And Expect Error
+    ...    *Timeout*
+    ...    Wait For Elements State    \#victim    stable
+    Max Elapsed    ${start}    5.0
+
 Wait For Elements State Attached With Strict On WaitForElementsState
     Run Keyword And Expect Error
     ...    *strict mode violation*//div*resolved to 4 elements*
