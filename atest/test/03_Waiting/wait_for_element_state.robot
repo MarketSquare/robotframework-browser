@@ -17,6 +17,18 @@ Wait For Elements State Stable
     Click With Options    \#submit    noWaitAfter=True
     Wait For Elements State    \#victim    stable    1.5 sec
 
+Wait For Elements State Stable Fails When Hidden
+    Select Options By    \#dropdown    value    True    visible
+    Run Keyword And Expect Error
+    ...    *Timeout*
+    ...    Wait For Elements State    \#victim    stable    500ms
+
+Wait For Elements State Stable Fails When Detached
+    Select Options By    \#dropdown    value    True    attached
+    Run Keyword And Expect Error
+    ...    *Timeout*
+    ...    Wait For Elements State    \#victim    stable    500ms
+
 Wait For Elements State Attached With Strict On WaitForElementsState
     Run Keyword And Expect Error
     ...    *strict mode violation*//div*resolved to 4 elements*

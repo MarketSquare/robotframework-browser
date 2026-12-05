@@ -13,7 +13,7 @@ jest.mock('../network', () => ({
     _waitForDownload: jest.fn(),
 }));
 
-import { addScriptTag, download, highlightAll } from '../evaluation';
+import { addScriptTag, download, highlightAll, waitForElementState } from '../evaluation';
 import { HighlightDisposableCache } from '../highlight-cache';
 import { _waitForDownload } from '../network';
 import { findLocator } from '../playwright-invoke';
@@ -333,5 +333,60 @@ describe('addScriptTag', () => {
         await expect(addScriptTag({ content: 'x' } as any, makeMockStateWithActivePage(undefined))).rejects.toThrow(
             'no page was open',
         );
+    });
+});
+
+describe('waitForElementState', () => {
+    beforeEach(() => {
+        jest.clearAllMocks();
+    });
+
+    it('waits for visible then stable under a single timeout budget', async () => {
+        const order: string[] = [];
+        const element = {
+            waitForElementState: jest.fn().mockImplementation(async () => {
+                order.push('stable');
+            }),
+            dispose: jest.fn().mockResolvedValue(undefined),
+        };
+        const locator = {
+            waitFor: jest.fn().mockImplementation(async () => {
+                order.push('visible');
+            }),
+            elementHandle: jest.fn().mockImplementation(async () => {
+                order.push('handle');
+                return element;
+            }),
+        };
+        mockFindLocator.mockResolvedValue(locator as any);
+
+        await waitForElementState(
+            { selector: '#victim', options: JSON.stringify({ state: 'stable', timeout: 1000 }), strict: true },
+            makeMockState(),
+        );
+
+        expect(order).toEqual(['visible', 'handle', 'stable']);
+        expect(locator.waitFor).toHaveBeenCalledWith({ state: 'visible', timeout: 1000 });
+        expect(element.waitForElementState).toHaveBeenCalledWith('stable', { timeout: expect.any(Number) });
+        expect(element.dispose).toHaveBeenCalledTimes(1);
+    });
+
+    it('throws timeout error when element detaches before handle is acquired for stable', async () => {
+        const locator = {
+            waitFor: jest.fn().mockResolvedValue(undefined),
+            elementHandle: jest.fn().mockResolvedValue(null),
+        };
+        mockFindLocator.mockResolvedValue(locator as any);
+
+        await expect(
+            waitForElementState(
+                {
+                    selector: '#victim',
+                    options: JSON.stringify({ state: 'stable', timeout: 500 }),
+                    strict: true,
+                } as any,
+                makeMockState(),
+            ),
+        ).rejects.toThrow('Timeout 500ms exceeded');
     });
 });
