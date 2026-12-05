@@ -7,7 +7,7 @@
   "author": "",
   "license": "ISC",
   "devDependencies": {
-    "@babel/cli": "^7.16.0",
+    "@babel/cli": "^8.1.5",
     "@babel/core": "^7.29.6",
     "@babel/plugin-transform-modules-commonjs": "^7.16.0"
   }
