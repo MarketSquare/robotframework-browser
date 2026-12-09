@@ -1996,6 +1996,15 @@
         "bug",
         "doc"
       ]
+    },
+    {
+      "login": "JordivLaarhoven",
+      "name": "JordivLaarhoven",
+      "avatar_url": "https://avatars.githubusercontent.com/u/33747442?v=4",
+      "profile": "https://github.com/JordivLaarhoven",
+      "contributions": [
+        "bug"
+      ]
     }
   ],
   "contributorsPerLine": 7,
