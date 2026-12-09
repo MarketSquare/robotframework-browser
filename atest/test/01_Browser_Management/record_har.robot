@@ -48,7 +48,7 @@ Minimal Har Records No Pages
 Har Records Only The Requests That Match A Glob
     New Context    recordHar={"path": "api-glob.har", "urlFilter": "**/api/get/**"}
     New Page    ${ROOT_URL}delayed-load.html
-    Get Text    id=server_delayed_response    ==    after some time I respond
+    Wait For Condition    Text    id=server_delayed_response    ==    after some time I respond
     Close Context
     ${paths} =    Get Har Request Paths    ${OUTPUT_DIR}/api-glob.har
     Should Be Equal    ${paths}    ${{["/api/get/delay"]}}
@@ -56,7 +56,7 @@ Har Records Only The Requests That Match A Glob
 Har Records Only The Requests That Match A Regex
     New Context    recordHar={"path": "api-regex.har", "urlFilter": "/\\.JS$/i"}
     New Page    ${ROOT_URL}delayed-load.html
-    Get Text    id=server_delayed_response    ==    after some time I respond
+    Wait For Condition    Text    id=server_delayed_response    ==    after some time I respond
     Close Context
     ${paths} =    Get Har Request Paths    ${OUTPUT_DIR}/api-regex.har
     Should Be Equal    ${paths}    ${{["/test-app-logger.js"]}}
