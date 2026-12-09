@@ -14,8 +14,8 @@ def browser():
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="Cleanup does not work in Windows")
-def test_cleanup_browser_folder_no_folder(browser):
-    Browser._suite_cleanup_done = False
+def test_cleanup_browser_folder_no_folder(browser, monkeypatch):
+    monkeypatch.setattr(Browser.Browser, "_suite_cleanup_done", False)
     with tempfile.TemporaryDirectory() as tmp_dir:
         browser_folder = Path(tmp_dir) / "browser"
         assert not browser_folder.is_dir()
@@ -44,7 +44,8 @@ def test_cleanup_browser_folder_no_folder(browser):
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="Cleanup does not work in Windows")
-def test_cleanup_browser_folder_folder(browser):
+def test_cleanup_browser_folder_folder(browser, monkeypatch):
+    monkeypatch.setattr(Browser.Browser, "_suite_cleanup_done", False)
     with tempfile.TemporaryDirectory() as tmp_dir:
         browser_folder = Path(tmp_dir) / "browser"
         assert not browser_folder.is_dir()
@@ -54,6 +55,7 @@ def test_cleanup_browser_folder_folder(browser):
             mock_property.return_value = tmp_dir
             browser._start_suite(None, {"id": "s1"})
             assert not browser_folder.is_dir()
-            browser_folder.mkdir()
-            browser._start_suite(None, {"id": "s1"})
-            assert browser_folder.is_dir()
+            screenshot = browser_folder / "screenshot"
+            screenshot.mkdir(parents=True)
+            browser._start_suite(None, {"id": "s2"})
+            assert screenshot.is_dir()
