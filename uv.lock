@@ -32,19 +32,19 @@ wheels = [
 
 [[package]]
 name = "approval-utilities"
-version = "21.1.1"
+version = "21.1.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/b7/e0/dc90bc93afbfe7602f3a328c002c1333c190672326133d4e048ee508c442/approval_utilities-21.1.1.tar.gz", hash = "sha256:7a2bc6383a1721bdc8ecd4330fb488a728f673e7f4e933318cb08ae60a437d37", size = 39174, upload-time = "2026-12-01T21:05:13.453Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/d1/32/351a6e6e9717fdd5f492a9da9ddeb120c594e2709cf802ffdeb4fc0b29e3/approval_utilities-21.1.2.tar.gz", hash = "sha256:b3b65a4df3286ce6783bd00e0a36785faed18e0f6b265b0afe595fb86a47bb7c", size = 39623, upload-time = "2026-12-06T21:26:13.995Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/0b/d5/b54c6de9fcbb1907a9b2034c01ee0c0ba4b9137b7119c60a673b5b034f65/approval_utilities-21.1.1-py3-none-any.whl", hash = "sha256:d90898ab023f9f5a0f9e02669b2ad9e4c9bb919b8172b83644539312a9e5184d", size = 19802, upload-time = "2026-12-01T21:05:12.134Z" },
+    { url = "https://files.pythonhosted.org/packages/c0/c6/22f41a1e4cb5195bc5f376dd9b0d7cfaf545eb403a02360623b45ce859ff/approval_utilities-21.1.2-py3-none-any.whl", hash = "sha256:3f761d6fbea0b03cec8e9bbce0cf4e8b269ffb2bdcf2131a9893b01c2ad91740", size = 19882, upload-time = "2026-12-06T21:26:13.186Z" },
 ]
 
 [[package]]
 name = "approvaltests"
-version = "21.1.1"
+version = "21.1.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "allpairspy" },
@@ -58,9 +58,9 @@ dependencies = [
     { name = "testfixtures" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/e4/8a/35c976cbe5f92c1365820f1ddf7f152db7d62fb8ce555aa02760cb4c32a4/approvaltests-21.1.1.tar.gz", hash = "sha256:4337ea5145fabada05065c88a64878333802c2d6c7e9c767cedbefc91abca543", size = 69941, upload-time = "2026-12-01T21:05:19.126Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f0/75/fabee0d1ffb5a385ecf780e86ed9b18d69c51fcf799003aebe8964963bb6/approvaltests-21.1.2.tar.gz", hash = "sha256:73fbd27ca00b308bd13db67954713f4f630675bee2fef86f6ebbebddf751f45a", size = 70723, upload-time = "2026-12-06T21:26:18.732Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/72/06/4e5389e5eb10147def418ea8878397b6d3fe35421c87daad02d0034b6abd/approvaltests-21.1.1-py3-none-any.whl", hash = "sha256:25d02d370a29220336d1005f7b9a6670d55322b4ab4bc8c90a2c7291aa753786", size = 71472, upload-time = "2026-12-01T21:05:17.677Z" },
+    { url = "https://files.pythonhosted.org/packages/1d/f1/27835c45b914af4fc9bd3f50c53b8559a8f626c9de2f8401a00dce315a7f/approvaltests-21.1.2-py3-none-any.whl", hash = "sha256:5fbf1b2dfd17acf6453e654f7691255147e2274111ebfaef37ef0e7209567057", size = 71929, upload-time = "2026-12-06T21:26:17.781Z" },
 ]
 
 [[package]]
@@ -1848,7 +1848,7 @@ provides-extras = ["robocop", "bb"]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "approvaltests", specifier = "==21.1.1" },
+    { name = "approvaltests", specifier = "==21.1.2" },
     { name = "beautifulsoup4", specifier = ">=4.15.0" },
     { name = "build", specifier = ">=1.6.1" },
     { name = "coverage", specifier = ">=7.17.0" },
