@@ -2,6 +2,7 @@
 
 import { beforeEach, describe, expect, it } from '@jest/globals';
 import type { Browser } from 'playwright';
+import { v4 as uuidv4 } from 'uuid';
 
 jest.mock('../browser_logger', () => ({
     ...jest.requireActual<object>('../browser_logger'),
@@ -58,6 +59,7 @@ function makeIndexedPage(id: string) {
         p: {} as any,
         id,
         timestamp: Date.now() / 1000,
+        createdAt: performance.now(),
         pageErrors: [],
         errorIndex: 0,
         consoleMessages: [],
@@ -225,6 +227,7 @@ describe('BrowserState', () => {
             p: { bringToFront },
             id: 'page=new',
             timestamp: Date.now() / 1000,
+            createdAt: performance.now(),
             pageErrors: [],
             errorIndex: 0,
             consoleMessages: [],
@@ -555,6 +558,29 @@ describe('switchPage NEW', () => {
         await switching;
         expect(browserState.page).toBe(popup);
         expect(popup.p.bringToFront).toHaveBeenCalled();
+    });
+
+    it('activates the page opened later when the wall clock steps back between the pages', async () => {
+        jest.useFakeTimers({ advanceTimers: true, doNotFake: ['performance'] });
+        const { state, browser, context } = stateWithOpenPage();
+        context.c.newPage.mockImplementation(async () => ({
+            ...makePlaywrightPage(jest.fn().mockResolvedValue(null)),
+            bringToFront: jest.fn(),
+        }));
+        (uuidv4 as unknown as jest.Mock).mockReturnValueOnce('first').mockReturnValueOnce('second');
+
+        try {
+            await newPage(newPageRequest(), state);
+            jest.setSystemTime(Date.now() - 3_600_000);
+            await newPage(newPageRequest(), state);
+            await switchPage({ id: 'page=first', timeout: 0 }, browser);
+
+            await switchPage(switchToNewPageRequest(200), browser);
+
+            expect(browser.page?.id).toBe('page=second');
+        } finally {
+            jest.useRealTimers();
+        }
     });
 });
 

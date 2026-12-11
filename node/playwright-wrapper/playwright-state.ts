@@ -360,7 +360,9 @@ async function _indexContextWithPages(
 function indexedPage(newPage: Page): IndexedPage {
     trackRequests(newPage);
     watchCrash(newPage);
+    // eslint-disable-next-line no-restricted-syntax -- Get Browser Catalog returns epoch seconds by contract
     const timestamp = new Date().getTime() / 1000;
+    const createdAt = performance.now();
     const pageErrors: TimedError[] = [];
     const consoleMessages: TimedConsoleMessage[] = [];
     newPage.on('pageerror', (error) => {
@@ -389,6 +391,7 @@ function indexedPage(newPage: Page): IndexedPage {
         id: `page=${uuidv4()}`,
         p: newPage,
         timestamp,
+        createdAt,
         pageErrors,
         errorIndex: 0,
         consoleMessages,
@@ -728,6 +731,7 @@ export type IndexedPage = {
     p: Page;
     id: Uuid;
     timestamp: number;
+    createdAt: number;
     pageErrors: TimedError[];
     errorIndex: number;
     consoleMessages: TimedConsoleMessage[];
@@ -1292,8 +1296,8 @@ export async function switchPage(
     }
     if (id === 'NEW') {
         const previous = browserState.page?.id || 'NO PAGE OPEN';
-        const previousTime = browserState.page?.timestamp || 0;
-        const latest = await findLatestPageAfter(previousTime, request.timeout, context);
+        const previousCreatedAt = browserState.page?.createdAt ?? -1;
+        const latest = await findLatestPageAfter(previousCreatedAt, request.timeout, context);
         exists(latest, 'Tried to activate a new page but no new pages were detected in context.');
         await browserState.activatePage(latest);
         return stringResponse(previous, `Activated new page ${latest.id}`);
@@ -1305,7 +1309,7 @@ export async function switchPage(
 }
 
 async function findLatestPageAfter(
-    timestamp: number,
+    createdAt: number,
     timeout: number,
     context: IndexedContext,
 ): Promise<IndexedPage | null> {
@@ -1313,14 +1317,14 @@ async function findLatestPageAfter(
         return null;
     }
     const latest = context.pageStack.reduce<IndexedPage | undefined>((acc, val) => {
-        if (acc === undefined || acc.timestamp < val.timestamp) {
+        if (acc === undefined || acc.createdAt < val.createdAt) {
             return val;
         }
         return acc;
     }, undefined);
-    if (!latest || (timestamp && latest.timestamp <= timestamp)) {
+    if (!latest || latest.createdAt <= createdAt) {
         await new Promise((resolve) => setTimeout(resolve, Math.min(15, timeout)));
-        return findLatestPageAfter(timestamp, timeout - 15, context);
+        return findLatestPageAfter(createdAt, timeout - 15, context);
     }
     return latest;
 }
