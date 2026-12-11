@@ -196,9 +196,16 @@ select = [
     "PERF401",
     "ERA001",
     "FLY",
+    "TID251",
 ]
 
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"time.time".msg = "Deadlines and elapsed times use time.monotonic(), which the wall clock cannot jump. Timestamps for logs and file names use datetime.now()."
+
 [tool.ruff.lint.per-file-ignores]
+"!Browser/**" = [
+    "TID251", # the wall clock ban applies to the library only
+]
 "tasks/**" = [
     "T201",
     "PTH123",

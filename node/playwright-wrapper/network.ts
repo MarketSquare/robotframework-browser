@@ -322,7 +322,7 @@ function emptyBodyOrNull(response: PlaywrightResponse): Buffer | null {
 }
 
 function remainingTime(timeout: number, started: number): number {
-    return timeout > 0 ? Math.max(timeout - (Date.now() - started), 1) : 0;
+    return timeout > 0 ? Math.max(timeout - (performance.now() - started), 1) : 0;
 }
 
 function requestDetails(request: Request, headers: Record<string, unknown>): Record<string, unknown> {
@@ -357,7 +357,7 @@ function capturedMessages(captured: CapturedBytes): pb.Response_Json[] {
 export async function waitForResponse(request: pb.Request_HttpCapture, page: Page): Promise<pb.Response_Json[]> {
     const urlOrPredicate = deserializeUrlOrPredicate(request.urlOrPredicate);
     const timeout = request.timeout;
-    const started = Date.now();
+    const started = performance.now();
     const data = await page.waitForResponse(urlOrPredicate, { timeout });
     const capturedRequest = data.request();
     const withBody = !request.excludeBody;
@@ -403,7 +403,7 @@ export async function waitForResponse(request: pb.Request_HttpCapture, page: Pag
 export async function waitForRequest(request: pb.Request_HttpCapture, page: Page): Promise<pb.Response_Json[]> {
     const urlOrPredicate = deserializeUrlOrPredicate(request.urlOrPredicate);
     const timeout = request.timeout;
-    const started = Date.now();
+    const started = performance.now();
     const result = await page.waitForRequest(urlOrPredicate, { timeout });
     const headers = request.waitForAllFields
         ? await withinTimeout(

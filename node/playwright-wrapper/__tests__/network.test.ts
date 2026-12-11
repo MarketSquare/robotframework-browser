@@ -182,6 +182,28 @@ describe('waitForRequest', () => {
         ).rejects.toThrow('Timeout 20ms exceeded while waiting for all fields of the request.');
     });
 
+    it('keeps the time left for all fields when the wall clock jumps forward', async () => {
+        jest.useFakeTimers();
+        const headersAfter300ms = jest.fn(() => new Promise((resolve) => setTimeout(() => resolve({}), 300)));
+        const request = makeMockRequest({ allHeaders: headersAfter300ms });
+        const wallClockJumpsAnHour = jest.fn().mockImplementation(async () => {
+            jest.setSystemTime(Date.now() + 3_600_000);
+            return request;
+        });
+
+        try {
+            const result = waitForRequest(
+                { ...makeRequest('/.*/', 1000), waitForAllFields: true },
+                makeMockPage({ waitForRequest: wallClockJumpsAnHour }),
+            );
+            await jest.advanceTimersByTimeAsync(300);
+
+            expect(JSON.parse((await result)[0].json).allHeaders).toEqual({});
+        } finally {
+            jest.useRealTimers();
+        }
+    });
+
     it('sends the raw post data in postDataBytes', async () => {
         const request = makeMockRequest({ postData: jest.fn().mockReturnValue('{"key": "value"}') });
 
@@ -410,6 +432,30 @@ describe('waitForResponse', () => {
                 makeMockPage({ waitForResponse: jest.fn().mockResolvedValue(response) }),
             ),
         ).rejects.toThrow('Timeout 20ms exceeded while waiting for all fields of the response.');
+    });
+
+    it('keeps the time left for the response fields when the wall clock jumps forward', async () => {
+        jest.useFakeTimers();
+        const bodyAfter300ms = jest.fn(
+            () => new Promise((resolve) => setTimeout(() => resolve(Buffer.from('hi')), 300)),
+        );
+        const response = makeMockResponse({ body: bodyAfter300ms });
+        const wallClockJumpsAnHour = jest.fn().mockImplementation(async () => {
+            jest.setSystemTime(Date.now() + 3_600_000);
+            return response;
+        });
+
+        try {
+            const result = waitForResponse(
+                makeRequest('/.*/', 1000),
+                makeMockPage({ waitForResponse: wallClockJumpsAnHour }),
+            );
+            await jest.advanceTimersByTimeAsync(300);
+
+            expect(JSON.parse((await result)[0].json).hasBody).toBe(true);
+        } finally {
+            jest.useRealTimers();
+        }
     });
 
     it.each([
