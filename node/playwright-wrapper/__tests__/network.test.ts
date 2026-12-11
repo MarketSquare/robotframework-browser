@@ -109,6 +109,10 @@ describe('waitForRequest', () => {
         jest.clearAllMocks();
     });
 
+    afterEach(() => {
+        jest.useRealTimers();
+    });
+
     it('handles headers without special characters', async () => {
         const headers = {
             'content-type': 'application/json',
@@ -191,17 +195,13 @@ describe('waitForRequest', () => {
             return request;
         });
 
-        try {
-            const result = waitForRequest(
-                { ...makeRequest('/.*/', 1000), waitForAllFields: true },
-                makeMockPage({ waitForRequest: wallClockJumpsAnHour }),
-            );
-            await jest.advanceTimersByTimeAsync(300);
+        const result = waitForRequest(
+            { ...makeRequest('/.*/', 1000), waitForAllFields: true },
+            makeMockPage({ waitForRequest: wallClockJumpsAnHour }),
+        );
+        await jest.advanceTimersByTimeAsync(300);
 
-            expect(JSON.parse((await result)[0].json).allHeaders).toEqual({});
-        } finally {
-            jest.useRealTimers();
-        }
+        expect(JSON.parse((await result)[0].json).allHeaders).toEqual({});
     });
 
     it('sends the raw post data in postDataBytes', async () => {
@@ -330,6 +330,10 @@ describe('waitForResponse', () => {
         jest.clearAllMocks();
     });
 
+    afterEach(() => {
+        jest.useRealTimers();
+    });
+
     it('returns at least the legacy response metadata with headers serialized as JSON strings', async () => {
         const [first] = await capturedResponse();
 
@@ -445,17 +449,13 @@ describe('waitForResponse', () => {
             return response;
         });
 
-        try {
-            const result = waitForResponse(
-                makeRequest('/.*/', 1000),
-                makeMockPage({ waitForResponse: wallClockJumpsAnHour }),
-            );
-            await jest.advanceTimersByTimeAsync(300);
+        const result = waitForResponse(
+            makeRequest('/.*/', 1000),
+            makeMockPage({ waitForResponse: wallClockJumpsAnHour }),
+        );
+        await jest.advanceTimersByTimeAsync(300);
 
-            expect(JSON.parse((await result)[0].json).hasBody).toBe(true);
-        } finally {
-            jest.useRealTimers();
-        }
+        expect(JSON.parse((await result)[0].json).hasBody).toBe(true);
     });
 
     it.each([

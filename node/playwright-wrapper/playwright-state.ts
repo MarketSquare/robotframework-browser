@@ -362,7 +362,7 @@ function indexedPage(newPage: Page): IndexedPage {
     watchCrash(newPage);
     // eslint-disable-next-line no-restricted-syntax -- Get Browser Catalog returns epoch seconds by contract
     const timestamp = new Date().getTime() / 1000;
-    const createdAt = performance.now();
+    const openedAtMonotonicMs = performance.now();
     const pageErrors: TimedError[] = [];
     const consoleMessages: TimedConsoleMessage[] = [];
     newPage.on('pageerror', (error) => {
@@ -391,7 +391,7 @@ function indexedPage(newPage: Page): IndexedPage {
         id: `page=${uuidv4()}`,
         p: newPage,
         timestamp,
-        createdAt,
+        openedAtMonotonicMs,
         pageErrors,
         errorIndex: 0,
         consoleMessages,
@@ -731,7 +731,7 @@ export type IndexedPage = {
     p: Page;
     id: Uuid;
     timestamp: number;
-    createdAt: number;
+    openedAtMonotonicMs: number;
     pageErrors: TimedError[];
     errorIndex: number;
     consoleMessages: TimedConsoleMessage[];
@@ -1296,8 +1296,8 @@ export async function switchPage(
     }
     if (id === 'NEW') {
         const previous = browserState.page?.id || 'NO PAGE OPEN';
-        const previousCreatedAt = browserState.page?.createdAt ?? -1;
-        const latest = await findLatestPageAfter(previousCreatedAt, request.timeout, context);
+        const previousOpenedAtMonotonicMs = browserState.page?.openedAtMonotonicMs ?? -1;
+        const latest = await findLatestPageAfter(previousOpenedAtMonotonicMs, request.timeout, context);
         exists(latest, 'Tried to activate a new page but no new pages were detected in context.');
         await browserState.activatePage(latest);
         return stringResponse(previous, `Activated new page ${latest.id}`);
@@ -1309,7 +1309,7 @@ export async function switchPage(
 }
 
 async function findLatestPageAfter(
-    createdAt: number,
+    openedAtMonotonicMs: number,
     timeout: number,
     context: IndexedContext,
 ): Promise<IndexedPage | null> {
@@ -1317,14 +1317,14 @@ async function findLatestPageAfter(
         return null;
     }
     const latest = context.pageStack.reduce<IndexedPage | undefined>((acc, val) => {
-        if (acc === undefined || acc.createdAt < val.createdAt) {
+        if (acc === undefined || acc.openedAtMonotonicMs < val.openedAtMonotonicMs) {
             return val;
         }
         return acc;
     }, undefined);
-    if (!latest || latest.createdAt <= createdAt) {
+    if (!latest || latest.openedAtMonotonicMs <= openedAtMonotonicMs) {
         await new Promise((resolve) => setTimeout(resolve, Math.min(15, timeout)));
-        return findLatestPageAfter(createdAt, timeout - 15, context);
+        return findLatestPageAfter(openedAtMonotonicMs, timeout - 15, context);
     }
     return latest;
 }

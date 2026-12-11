@@ -201,6 +201,7 @@ select = [
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 "time.time".msg = "Deadlines and elapsed times use time.monotonic(), which the wall clock cannot jump. Timestamps for logs and file names use datetime.now()."
+"time.time_ns".msg = "Deadlines and elapsed times use time.monotonic_ns(), which the wall clock cannot jump. Timestamps for logs and file names use datetime.now()."
 
 [tool.ruff.lint.per-file-ignores]
 "!Browser/**" = [
