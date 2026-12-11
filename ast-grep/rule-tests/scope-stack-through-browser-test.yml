@@ -1,0 +1,39 @@
+id: scope-stack-through-browser
+valid:
+  - |
+    class LibraryComponent:
+        @property
+        def timeout_stack(self) -> SettingsStack:
+            return self.library.scope_stack["timeout"]
+
+        @timeout_stack.setter
+        def timeout_stack(self, stack: SettingsStack):
+            self.library.scope_stack["timeout"] = stack
+  - |
+    class Waiter(LibraryComponent):
+        def wait(self):
+            return self.timeout
+  - |
+    for stack in self.scope_stack.values():
+        stack.end(scope_id)
+invalid:
+  - |
+    class LibraryComponent:
+        @property
+        def timeout(self) -> float:
+            return self.library.scope_stack["timeout"].get()
+  - |
+    class Waiter(LibraryComponent):
+        def wait(self):
+            return self.library.scope_stack["timeout"].get()
+  - |
+    class Waiter(LibraryComponent):
+        def wait(self):
+            return self.library.scope_stack.get("timeout").get()
+  - |
+    class Waiter(LibraryComponent):
+        def timeout_stack(self):
+            return self.library.scope_stack["timeout"]
+  - |
+    def helper(browser):
+        browser.scope_stack["strict_mode"].set(True)

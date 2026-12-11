@@ -130,6 +130,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           inv lint-node
+      - name: Lint code patterns
+        if: ${{ !cancelled() }}
+        run: |
+          inv lint-ast-grep
       # The reports are advisory, so findings do not fail these commands. mypy has
       # no exit-zero flag: 1 means findings, anything higher means it broke.
       - name: Generate linter reports for SonarQube

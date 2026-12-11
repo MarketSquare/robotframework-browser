@@ -1,0 +1,25 @@
+id: scope-stack-through-browser
+language: python
+severity: error
+files:
+  - Browser/**
+ignores:
+  - Browser/browser.py
+message: Read scoped settings through the typed property on Browser, not scope_stack.
+note: |
+  ADR 0009: Browser owns scope_stack. Outside Browser/browser.py only the
+  `*_stack` accessors of LibraryComponent index it.
+rule:
+  any:
+    - pattern: $OWNER.scope_stack[$KEY]
+    - pattern: $OWNER.scope_stack.get($$$ARGS)
+  not:
+    all:
+      - inside:
+          kind: function_definition
+          has: { field: name, regex: '_stack$' }
+          stopBy: end
+      - inside:
+          kind: class_definition
+          has: { field: name, regex: '^LibraryComponent$' }
+          stopBy: end

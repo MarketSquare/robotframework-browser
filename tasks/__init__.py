@@ -18,7 +18,7 @@ from tasks.ci_failures import (
 )
 from tasks.containers import docker_atest, docker_test, docker_tester
 from tasks.coverage_merge import coverage, coverage_report
-from tasks.linting import lint, lint_node, lint_python, lint_robot
+from tasks.linting import lint, lint_ast_grep, lint_node, lint_python, lint_robot
 from tasks.nodejs import (
     build_nodejs,
     node_floor_check,
@@ -74,6 +74,7 @@ __all__ = [
     "docs",
     "gh_pages_index",
     "lint",
+    "lint_ast_grep",
     "lint_node",
     "lint_python",
     "lint_robot",
