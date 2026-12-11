@@ -108,6 +108,13 @@ def lint_robot(c):
     c.run(" ".join(cmd))
 
 
-@task(lint_python, lint_node, lint_robot)
+@task
+def lint_ast_grep(c):
+    """Run the ast-grep rules in ast-grep/rules/ and their fixtures (ADR 0018)."""
+    c.run("ast-grep test --skip-snapshot-tests")
+    c.run("ast-grep scan")
+
+
+@task(lint_python, lint_node, lint_robot, lint_ast_grep)
 def lint(c):
     pass
