@@ -69,8 +69,18 @@ function makeIndexedPage(id: string) {
     } as any;
 }
 
+function makeLaunchedBrowserState(id: string, browserClose = jest.fn().mockResolvedValue(undefined)) {
+    const state = makeBrowserState(id);
+    state.browser = { close: browserClose } as any;
+    return state;
+}
+
+function makeIndexedContext(id: string, tracer = idleTracer(id), pageStack: any[] = []) {
+    return { c: { close: jest.fn().mockResolvedValue(undefined) }, id, tracer, pageStack, options: {} } as any;
+}
+
 function attachSingleContext(browserState: BrowserState, pageStack: any[]) {
-    const context = { c: {} as any, id: 'context=1', tracer: idleTracer(), pageStack, options: {} } as any;
+    const context = makeIndexedContext('context=1', idleTracer(), pageStack);
     browserState.pushContext(context);
     return context;
 }
@@ -351,23 +361,12 @@ describe('close helpers', () => {
         const targetClosed = () => Object.assign(new Error('Target closed'), { name: 'TargetClosedError' });
 
         async function tracedContext(id: string, stopTrace = jest.fn().mockResolvedValue(undefined)) {
-            return {
-                c: { close: jest.fn().mockResolvedValue(undefined) },
-                id,
-                tracer: await tracerSavingTo(`/traces/${id}.zip`, stopTrace, id),
-                pageStack: [],
-                options: {},
-            };
+            return makeIndexedContext(id, await tracerSavingTo(`/traces/${id}.zip`, stopTrace, id));
         }
 
         function openBrowser(browserClose: jest.Mock, ...contexts: Awaited<ReturnType<typeof tracedContext>>[]) {
-            const browser = new BrowserState({
-                browser: { close: browserClose } as any,
-                name: 'chromium',
-                headless: true,
-            });
-            browser.id = 'browser=1';
-            contexts.forEach((context) => browser.pushContext(context as any));
+            const browser = makeLaunchedBrowserState('browser=1', browserClose);
+            contexts.forEach((context) => browser.pushContext(context));
             const state = new PlaywrightState();
             state.browserStack.push(browser);
             return state;
@@ -899,6 +898,165 @@ describe('adoptContext', () => {
         expect(context.close).toHaveBeenCalled();
         expect(onClose).toHaveBeenCalledTimes(1);
         expect(state.browserStack).toHaveLength(0);
+    });
+});
+
+describe('closeContext', () => {
+    function pushMockContext(browserState: BrowserState, id: string, tracer = idleTracer(id)) {
+        const context = makeIndexedContext(id, tracer);
+        browserState.pushContext(context);
+        return context;
+    }
+
+    function pendingTraceStop() {
+        let finish!: (outcome: 'saved' | 'failed') => void;
+        let markStarted!: () => void;
+        const started = new Promise<void>((resolve) => (markStarted = resolve));
+        const stop = jest.fn(() => {
+            markStarted();
+            return new Promise<void>((resolve, reject) => {
+                finish = (outcome) => (outcome === 'saved' ? resolve() : reject(new Error('trace failed')));
+            });
+        });
+        return { stop, started, finish: (outcome: 'saved' | 'failed') => finish(outcome) };
+    }
+
+    function contextIds(browserState: BrowserState) {
+        return browserState.contextStack.map((context) => context.id);
+    }
+
+    function browserIds(state: PlaywrightState) {
+        return state.browserStack.map((browser) => browser.id);
+    }
+
+    it.each(['saved', 'failed'] as const)(
+        'closes only its own context when another browser becomes active while the trace is %s',
+        async (outcome) => {
+            const state = new PlaywrightState();
+            const first = makeLaunchedBrowserState('browser=1');
+            const second = makeLaunchedBrowserState('browser=2');
+            const trace = pendingTraceStop();
+            const a = pushMockContext(first, 'context=A', await tracerSavingTo('a.zip', trace.stop, 'context=A'));
+            const b = pushMockContext(second, 'context=B');
+            state.browserStack.push(second, first);
+
+            const closing = closeContext({ value: true }, state).then(
+                () => 'saved',
+                () => 'failed',
+            );
+            await trace.started;
+            state.switchTo('browser=2');
+            trace.finish(outcome);
+
+            expect(await closing).toBe(outcome);
+            expect(a.c.close).toHaveBeenCalledTimes(1);
+            expect(b.c.close).not.toHaveBeenCalled();
+            expect(contextIds(first)).toEqual([]);
+            expect(contextIds(second)).toEqual(['context=B']);
+        },
+    );
+
+    it('removes only its own context when a newer context of the same browser becomes active', async () => {
+        const state = new PlaywrightState();
+        const browserState = makeLaunchedBrowserState('browser=1');
+        const trace = pendingTraceStop();
+        const a = pushMockContext(browserState, 'context=A', await tracerSavingTo('a.zip', trace.stop, 'context=A'));
+        state.browserStack.push(browserState);
+
+        const closing = closeContext({ value: true }, state);
+        await trace.started;
+        const newer = pushMockContext(browserState, 'context=newer');
+        trace.finish('saved');
+        await closing;
+
+        expect(a.c.close).toHaveBeenCalledTimes(1);
+        expect(newer.c.close).not.toHaveBeenCalled();
+        expect(contextIds(browserState)).toEqual(['context=newer']);
+    });
+
+    it('removes its context even if closing the context fails', async () => {
+        const state = new PlaywrightState();
+        const browserState = makeLaunchedBrowserState('browser=1');
+        pushMockContext(browserState, 'context=older');
+        const a = pushMockContext(browserState, 'context=A');
+        a.c.close.mockRejectedValue(new Error('browser crashed'));
+        state.browserStack.push(browserState);
+
+        await expect(closeContext({ value: false }, state)).rejects.toThrow('browser crashed');
+        expect(contextIds(browserState)).toEqual(['context=older']);
+    });
+
+    it('saves coverage of its own pages when a newer context of the same browser becomes active', async () => {
+        function pageWithCoverage(id: string) {
+            const page = makeIndexedPage(id);
+            page.p = { coverage: { stopJSCoverage: jest.fn().mockRejectedValue(new Error('no report')) } };
+            page.coverage = { type: 'js' };
+            return page;
+        }
+        const state = new PlaywrightState();
+        const browserState = makeLaunchedBrowserState('browser=1');
+        const trace = pendingTraceStop();
+        const a = pushMockContext(browserState, 'context=A', await tracerSavingTo('a.zip', trace.stop, 'context=A'));
+        const aPage = pageWithCoverage('page=A');
+        a.pageStack.push(aPage);
+        state.browserStack.push(browserState);
+
+        const closing = closeContext({ value: true }, state).catch(() => undefined);
+        await trace.started;
+        const newerPage = pageWithCoverage('page=newer');
+        pushMockContext(browserState, 'context=newer').pageStack.push(newerPage);
+        trace.finish('saved');
+        await closing;
+
+        expect(aPage.p.coverage.stopJSCoverage).toHaveBeenCalled();
+        expect(newerPage.p.coverage.stopJSCoverage).not.toHaveBeenCalled();
+    });
+
+    it('closes the browser of its adopted context when another browser becomes active', async () => {
+        const state = new PlaywrightState();
+        const otherBrowserClose = jest.fn().mockResolvedValue(undefined);
+        const other = makeLaunchedBrowserState('browser=other', otherBrowserClose);
+        const b = pushMockContext(other, 'context=B');
+        state.browserStack.push(other);
+        const trace = pendingTraceStop();
+        const adoptedContext = makeMockContext([makeMockPage()]);
+        adoptedContext.tracing.stop = trace.stop;
+        const onClose = jest.fn().mockResolvedValue(undefined);
+        await state.adoptContext(adoptedContext, { onClose });
+        await state.getActiveBrowser().context!.tracer.start({}, 'trace.zip');
+
+        const closing = closeContext({ value: true }, state);
+        await trace.started;
+        state.switchTo('browser=other');
+        trace.finish('saved');
+        await closing;
+
+        expect(adoptedContext.close).toHaveBeenCalledTimes(1);
+        expect(onClose).toHaveBeenCalledTimes(1);
+        expect(b.c.close).not.toHaveBeenCalled();
+        expect(otherBrowserClose).not.toHaveBeenCalled();
+        expect(browserIds(state)).toEqual(['browser=other']);
+    });
+
+    it('leaves the next browser open when all browsers were closed while the trace was saved', async () => {
+        const state = new PlaywrightState();
+        const first = makeLaunchedBrowserState('browser=1');
+        const trace = pendingTraceStop();
+        pushMockContext(first, 'context=A', await tracerSavingTo('a.zip', trace.stop, 'context=A'));
+        state.browserStack.push(first);
+
+        const closing = closeContext({ value: true }, state);
+        await trace.started;
+        await closeAllBrowsers(state);
+        const next = makeLaunchedBrowserState('browser=next');
+        const b = pushMockContext(next, 'context=B');
+        state.browserStack.push(next);
+        trace.finish('failed');
+
+        await expect(closing).rejects.toThrow('trace failed');
+        expect(b.c.close).not.toHaveBeenCalled();
+        expect(browserIds(state)).toEqual(['browser=next']);
+        expect(contextIds(next)).toEqual(['context=B']);
     });
 });
 
