@@ -629,8 +629,8 @@ export class PlaywrightState {
         this.browserServer.push(browserServer);
     };
 
-    public popBrowser = (): BrowserState | undefined => {
-        return this.browserStack.pop();
+    public removeBrowser = (browser: BrowserState): void => {
+        this.browserStack = this.browserStack.filter((b) => b !== browser);
     };
 
     public getActiveContext = (): BrowserContext | undefined => {
@@ -875,8 +875,8 @@ export class BrowserState {
         const pageStack = this.context?.pageStack || [];
         return pageStack.pop();
     }
-    public popContext(): void {
-        this._contextStack.pop();
+    public removeContext(context: IndexedContext): void {
+        this._contextStack = this._contextStack.filter((c) => c !== context);
     }
 }
 
@@ -900,13 +900,17 @@ export async function closeBrowser(openBrowsers: PlaywrightState): Promise<Respo
     if (currentBrowser === undefined) {
         return stringResponse('no-browser', 'No browser open, doing nothing');
     }
-    await openBrowsers.targetEveryContextOf(currentBrowser);
-    openBrowsers.popBrowser();
+    return closeBrowserState(openBrowsers, currentBrowser);
+}
+
+async function closeBrowserState(openBrowsers: PlaywrightState, browser: BrowserState): Promise<Response_String> {
+    await openBrowsers.targetEveryContextOf(browser);
+    openBrowsers.removeBrowser(browser);
     try {
-        await currentBrowser.close();
-        return stringResponse(currentBrowser.id, 'Closed browser');
+        await browser.close();
+        return stringResponse(browser.id, 'Closed browser');
     } catch (error) {
-        return stringResponse(currentBrowser.id, closeFailure(currentBrowser, error));
+        return stringResponse(browser.id, closeFailure(browser, error));
     }
 }
 
@@ -926,21 +930,24 @@ export async function closeAllBrowsers(openBrowsers: PlaywrightState): Promise<R
 
 export async function closeContext(request: Request_Bool, openBrowsers: PlaywrightState): Promise<Response_Empty> {
     const saveTrace = request.value;
-    const activeBrowser = openBrowsers.getActiveBrowser();
+    const targetBrowser = openBrowsers.getActiveBrowser();
+    const target = targetBrowser.context;
     // A persistent or adopted context is the only context of a browser without a browser object.
-    const closesBrowser = activeBrowser.browser === null && activeBrowser.contextStack.length === 1;
+    const closesBrowser = targetBrowser.browser === null && targetBrowser.contextStack.length === 1;
     try {
-        await activeBrowser.context?.tracer.endWithContext(saveTrace);
-        for (const page of activeBrowser.context?.pageStack || []) {
+        await target?.tracer.endWithContext(saveTrace);
+        for (const page of target?.pageStack || []) {
             await _saveCoverageReport(page);
         }
     } finally {
         try {
-            await openBrowsers.getActiveContext()?.close();
-            activeBrowser.popContext();
+            if (target) {
+                targetBrowser.removeContext(target);
+                await target.c.close();
+            }
         } finally {
             if (closesBrowser) {
-                await closeBrowser(openBrowsers);
+                await closeBrowserState(openBrowsers, targetBrowser);
             }
         }
     }
