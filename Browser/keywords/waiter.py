@@ -162,6 +162,8 @@ class Waiter(LibraryComponent):
             options: dict[str, object] = {"state": state.name}
             if timeout:
                 options["timeout"] = self.get_timeout(timeout)
+            elif state == ElementState.stable and self.timeout:
+                options["timeout"] = self.timeout
             options_json = json.dumps(options)
             response = stub.WaitForElementsState(
                 Request().ElementSelectorWithOptions(
