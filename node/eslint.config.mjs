@@ -3,6 +3,10 @@ import globals from 'globals';
 import simpleImportSort from 'eslint-plugin-simple-import-sort';
 import tseslint from 'typescript-eslint';
 
+const WALL_CLOCK_MESSAGE =
+    'Deadlines and elapsed times use performance.now(), which the wall clock cannot jump. ' +
+    'Timestamps for logs and file names use new Date().';
+
 export default tseslint.config(
     // The recorder toolbar in playwright-wrapper/static is ours and linted;
     // css-selector.js there is built from page/css-selector.ts.
@@ -45,6 +49,28 @@ export default tseslint.config(
                     'ts-nocheck': false,
                     'ts-check': false,
                     minimumDescriptionLength: 5,
+                },
+            ],
+        },
+    },
+    {
+        files: ['**/playwright-wrapper/**/*.ts'],
+        ignores: ['**/playwright-wrapper/__tests__/**'],
+        rules: {
+            'no-restricted-properties': [
+                'error',
+                {
+                    object: 'Date',
+                    property: 'now',
+                    message: WALL_CLOCK_MESSAGE,
+                },
+            ],
+            'no-restricted-syntax': [
+                'error',
+                {
+                    selector:
+                        "CallExpression[callee.property.name=/^(getTime|valueOf)$/][callee.object.type='NewExpression'][callee.object.callee.name='Date'][callee.object.arguments.length=0]",
+                    message: WALL_CLOCK_MESSAGE,
                 },
             ],
         },

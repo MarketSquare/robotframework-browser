@@ -40,6 +40,11 @@ def test_set_rf_context_calls_grpc_when_playwright_is_initialized(state, library
     )
 
     stub.SetRFContext.assert_called_once()
+    request = stub.SetRFContext.call_args.args[0]
+    assert request.test_id == "s1-t1"
+    assert request.test_name == "My Test"
+    assert request.suite_id == "s1"
+    assert request.suite_name == "My Suite"
 
 
 def test_set_rf_context_passes_empty_strings_for_clear(state, library):
@@ -55,3 +60,8 @@ def test_set_rf_context_passes_empty_strings_for_clear(state, library):
     state.set_rf_context(test_id="", test_name="")
 
     stub.SetRFContext.assert_called_once()
+    request = stub.SetRFContext.call_args.args[0]
+    assert request.test_id == ""
+    assert request.test_name == ""
+    assert request.suite_id == ""
+    assert request.suite_name == ""

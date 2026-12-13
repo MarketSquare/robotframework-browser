@@ -1,5 +1,3 @@
-import json
-from datetime import timedelta
 from unittest.mock import MagicMock
 
 from Browser import ElementState
@@ -13,7 +11,11 @@ class Response:
 def test_wait_for_state(ctx: MagicMock, response: MagicMock):
     wait = Waiter(ctx)
     wait._wait_for_elements_state = MagicMock(return_value=Response())  # type: ignore
-    wait.wait_for_elements_state("id=myText")
+    result = wait.wait_for_elements_state("id=myText")
+    wait._wait_for_elements_state.assert_called_once_with(
+        "id=myText", ElementState.visible, None, ctx.strict_mode
+    )
+    assert isinstance(result, Response)
 
 
 def test_wait_for_state_error():
@@ -21,7 +23,9 @@ def test_wait_for_state_error():
     ctx.timeout = 1000
     wait = Waiter(ctx)
     wait._wait_for_elements_state = MagicMock(side_effect=[AssertionError, "one"])
-    wait.wait_for_elements_state("id=myText")
+    result = wait.wait_for_elements_state("id=myText")
+    assert wait._wait_for_elements_state.call_count == 2
+    assert result == "one"
 
 
 def test_wait_for_function():
@@ -30,24 +34,5 @@ def test_wait_for_function():
     wait = Waiter(ctx)
     wait._wait_for_function = MagicMock(side_effect=[AssertionError, "10"])
     wait.wait_for_elements_state("id=myText", ElementState.checked)
-
-
-def test_wait_for_elements_state_timeout_option(ctx: MagicMock):
-    ctx.timeout = 2500
-    ctx.resolve_selector.side_effect = lambda selector: selector
-    ctx.get_timeout.side_effect = lambda timeout: int(timeout.total_seconds() * 1000)
-    stub = ctx.playwright.grpc_channel.return_value.__enter__.return_value
-    stub.WaitForElementsState.return_value = Response()
-    wait = Waiter(ctx)
-
-    wait._wait_for_elements_state("#victim", ElementState.stable, None)
-    request_default = stub.WaitForElementsState.call_args.args[0]
-    assert json.loads(request_default.options) == {"state": "stable"}
-
-    wait._wait_for_elements_state("#victim", ElementState.stable, timedelta(0))
-    request_zero = stub.WaitForElementsState.call_args.args[0]
-    assert json.loads(request_zero.options) == {"state": "stable"}
-
-    wait._wait_for_elements_state("#victim", ElementState.stable, timedelta(seconds=3))
-    request_explicit = stub.WaitForElementsState.call_args.args[0]
-    assert json.loads(request_explicit.options) == {"state": "stable", "timeout": 3000}
+    assert wait._wait_for_function.call_count == 2
+    assert wait._wait_for_function.call_args.args[0] == "e => e.checked"

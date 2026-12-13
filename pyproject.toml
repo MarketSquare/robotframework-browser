@@ -83,11 +83,12 @@ dev = [
     "mypy >= 2.4.1",
     "mypy-protobuf >= 5.1.0",
     "ruff>=0.17.3",
+    "ast-grep-cli >= 0.51.3",
     "wheel>=0.48.0",
     "robotframework-pabot >= 5.2.2",
     "robotstatuschecker >= 4.1.1",
     "rellu >= 2.0.2",
-    "approvaltests==21.1.0",
+    "approvaltests==21.1.3",
     "pytest-mock==3.17.0",
     "Pillow==13.0.0",
     # Required for injecting google analytics tags on release
@@ -196,9 +197,17 @@ select = [
     "PERF401",
     "ERA001",
     "FLY",
+    "TID251",
 ]
 
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"time.time".msg = "Deadlines and elapsed times use time.monotonic(), which the wall clock cannot jump. Timestamps for logs and file names use datetime.now()."
+"time.time_ns".msg = "Deadlines and elapsed times use time.monotonic_ns(), which the wall clock cannot jump. Timestamps for logs and file names use datetime.now()."
+
 [tool.ruff.lint.per-file-ignores]
+"!Browser/**" = [
+    "TID251", # the wall clock ban applies to the library only
+]
 "tasks/**" = [
     "T201",
     "PTH123",

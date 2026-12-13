@@ -1497,7 +1497,7 @@ def {name}(self, {", ".join(argument_names_and_default_values_texts)}):
             return log_file
         name = log_file.name
         file_name, ext = name.split(".")
-        name = f"{file_name}-{time.time_ns()}.{ext}"
+        name = f"{file_name}-{time.time_ns()}.{ext}"  # noqa: TID251 file name stamp, not a deadline
         return Path(self.outputdir, name)
 
     def _unlink(self, file: Path):  # to ease unit testing

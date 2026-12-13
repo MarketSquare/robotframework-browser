@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import sys
 from unittest.mock import MagicMock
 
@@ -31,50 +32,68 @@ def browser(tmpdir):
     browser.close_browser("ALL")
 
 
-def test_fill_secret_in_plain_text(caplog):
+def test_fill_secret_in_plain_text(monkeypatch):
     ctx = MagicMock()
     ctx.presenter_mode = False
     secrets = interaction.Interaction(ctx)
     secrets._fill_text = MagicMock(return_value=Response())
-    try:
+    monkeypatch.setattr(secrets, "robot_running", True)
+    with pytest.raises(ValueError, match=re.escape(ERROR_MESSAGE)):
         secrets.fill_secret("selector", "password")
-    except ValueError as e:
-        assert str(e) == ERROR_MESSAGE
+    secrets._fill_text.assert_not_called()
 
 
-def test_type_secret_in_plain_text(caplog):
+def test_type_secret_in_plain_text(monkeypatch):
     ctx = MagicMock()
     ctx.presenter_mode = False
     secrets = interaction.Interaction(ctx)
     secrets._type_text = MagicMock(return_value=Response())
-    try:
+    monkeypatch.setattr(secrets, "robot_running", True)
+    with pytest.raises(ValueError, match=re.escape(ERROR_MESSAGE)):
         secrets.type_secret("selector", "password")
-    except ValueError as e:
-        assert str(e) == ERROR_MESSAGE
+    secrets._type_text.assert_not_called()
 
 
-def test_type_secret_with_prefix(caplog):
+def test_type_secret_with_prefix(monkeypatch):
     ctx = MagicMock()
     ctx.presenter_mode = False
     secrets = interaction.Interaction(ctx)
-    secrets._replace_placeholder_variables = MagicMock(return_value="123")
     secrets._type_text = MagicMock(return_value=Response())
+    monkeypatch.setattr(secrets, "robot_running", True)
+    monkeypatch.setattr(
+        "Browser.base.librarycomponent.get_variable_value",
+        lambda name, default=None: "rf_secret" if name == "$password" else default,
+    )
+    monkeypatch.setenv("password", "env_secret")
+    mock_warn = MagicMock()
+    monkeypatch.setattr("Browser.base.librarycomponent.logger.warn", mock_warn)
+
     secrets.type_secret("selector", "$password")
-    assert caplog.text == ""
+    assert secrets._type_text.call_args.args[:2] == ("selector", "rf_secret")
     secrets.type_secret("selector", "%password")
-    assert caplog.text == ""
+    assert secrets._type_text.call_args.args[:2] == ("selector", "env_secret")
+    mock_warn.assert_not_called()
 
 
-def test_fill_secret_with_prefix(caplog):
+def test_fill_secret_with_prefix(monkeypatch):
     ctx = MagicMock()
     ctx.presenter_mode = False
     secrets = interaction.Interaction(ctx)
     secrets._fill_text = MagicMock(return_value=Response())
-    secrets._replace_placeholder_variables = MagicMock(return_value="123")
+    monkeypatch.setattr(secrets, "robot_running", True)
+    monkeypatch.setattr(
+        "Browser.base.librarycomponent.get_variable_value",
+        lambda name, default=None: "rf_secret" if name == "$password" else default,
+    )
+    monkeypatch.setenv("password", "env_secret")
+    mock_warn = MagicMock()
+    monkeypatch.setattr("Browser.base.librarycomponent.logger.warn", mock_warn)
+
     secrets.fill_secret("selector", "$password")
-    assert caplog.text == ""
+    assert secrets._fill_text.call_args.args[:2] == ("selector", "rf_secret")
     secrets.fill_secret("selector", "%password")
-    assert caplog.text == ""
+    assert secrets._fill_text.call_args.args[:2] == ("selector", "env_secret")
+    mock_warn.assert_not_called()
 
 
 def test_fill_secret_reformat_error():
