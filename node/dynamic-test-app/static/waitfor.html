@@ -36,6 +36,14 @@
                         document.getElementById("place").innerHTML = "<div id='victim'>victim</div>"
                         document.getElementById("victim").setAttribute("hidden", true);
                         break;
+                    case "visible-moving":
+                        document.getElementById("place").innerHTML = "<div id='victim'>victim</div>"
+                        document.getElementById("victim").setAttribute("hidden", true);
+                        document.getElementById("victim").animate(
+                            [{ transform: "translateX(0px)" }, { transform: "translateX(100px)" }],
+                            { duration: 500, iterations: Infinity }
+                        );
+                        break;
                     case "hidden":
                         document.getElementById("place").innerHTML = "<div id='victim'>victim</div>"
                         break;
@@ -97,6 +105,9 @@
                     case "visible":
                         document.getElementById("victim").removeAttribute("hidden");
                         break;
+                    case "visible-moving":
+                        document.getElementById("victim").removeAttribute("hidden");
+                        break;
                     case "hidden":
                         document.getElementById("victim").setAttribute("hidden", true);
                         break;
@@ -145,6 +156,7 @@
               <option value="attached-unchecked">attached-unchecked</option>
               <option value="detached">detached</option>
               <option value="visible">visible</option>
+              <option value="visible-moving">visible-moving</option>
               <option value="hidden">hidden</option>
               <option value="enabled">enabled</option>
               <option value="disabled">disabled</option>

@@ -38,6 +38,15 @@ Wait For Elements State Stable Uses Browser Timeout
     ...    *Timeout 2000ms exceeded*
     ...    Wait For Elements State    \#victim    stable
 
+Wait For Elements State Stable Shares Browser Timeout With Visible Wait
+    Set Browser Timeout    2s    scope=Test
+    Select Options By    \#dropdown    value    True    visible-moving
+    Click With Options    \#submit    noWaitAfter=True
+    ${error} =    Run Keyword And Expect Error
+    ...    *elementHandle.waitForElementState: Timeout *ms exceeded*
+    ...    Wait For Elements State    \#victim    stable
+    Should Not Contain    ${error}    Timeout 2000ms exceeded
+
 Wait For Elements State Attached With Strict On WaitForElementsState
     Run Keyword And Expect Error
     ...    *strict mode violation*//div*resolved to 4 elements*
