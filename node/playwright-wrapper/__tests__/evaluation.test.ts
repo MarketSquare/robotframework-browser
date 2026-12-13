@@ -13,7 +13,7 @@ jest.mock('../network', () => ({
     _waitForDownload: jest.fn(),
 }));
 
-import { addScriptTag, download, highlightAll } from '../evaluation';
+import { addScriptTag, download, highlightAll, waitForElementState } from '../evaluation';
 import { HighlightDisposableCache } from '../highlight-cache';
 import { _waitForDownload } from '../network';
 import { findLocator } from '../playwright-invoke';
@@ -333,5 +333,84 @@ describe('addScriptTag', () => {
         await expect(addScriptTag({ content: 'x' } as any, makeMockStateWithActivePage(undefined))).rejects.toThrow(
             'no page was open',
         );
+    });
+});
+
+describe('waitForElementState', () => {
+    beforeEach(() => {
+        jest.clearAllMocks();
+        jest.restoreAllMocks();
+    });
+
+    function makeStableLocator(order: string[] = [], visibleAfterStable = true) {
+        const element = {
+            waitForElementState: jest.fn().mockImplementation(async (state: string) => {
+                order.push(state);
+            }),
+            isVisible: jest.fn().mockImplementation(async () => {
+                order.push('isVisible');
+                return visibleAfterStable;
+            }),
+            dispose: jest.fn().mockResolvedValue(undefined),
+        };
+        const locator = {
+            waitFor: jest.fn().mockImplementation(async () => {
+                order.push('visible');
+            }),
+            elementHandle: jest.fn().mockImplementation(async () => {
+                order.push('handle');
+                return element;
+            }),
+        };
+        mockFindLocator.mockResolvedValue(locator as any);
+        return { locator, element };
+    }
+
+    function waitForStable(options: object) {
+        return waitForElementState(
+            { selector: '#victim', options: JSON.stringify({ state: 'stable', ...options }), strict: true },
+            makeMockState(),
+        );
+    }
+
+    it('waits for visible then stable under one timeout budget and checks visibility again', async () => {
+        const order: string[] = [];
+        const { locator, element } = makeStableLocator(order);
+
+        await waitForStable({ timeout: 1000 });
+
+        expect(order).toEqual(['visible', 'handle', 'stable', 'isVisible']);
+        expect(locator.waitFor).toHaveBeenCalledWith({ state: 'visible', timeout: 1000 });
+        expect(element.waitForElementState).toHaveBeenCalledWith('stable', { timeout: expect.any(Number) });
+        expect(element.dispose).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([{}, { timeout: 0 }])('leaves the timeout to Playwright for options %j', async (options) => {
+        const { locator, element } = makeStableLocator();
+
+        await waitForStable(options);
+
+        expect(locator.waitFor).toHaveBeenCalledWith({ state: 'visible', timeout: undefined });
+        expect(locator.elementHandle).toHaveBeenCalledWith({ timeout: undefined });
+        expect(element.waitForElementState).toHaveBeenCalledWith('stable', { timeout: undefined });
+    });
+
+    it('fails with a timeout when the budget runs out before the stable wait', async () => {
+        expect.assertions(2);
+        jest.spyOn(performance, 'now').mockReturnValueOnce(1000).mockReturnValueOnce(1500);
+        const { locator } = makeStableLocator();
+
+        await expect(waitForStable({ timeout: 500 })).rejects.toThrow('Timeout 500ms exceeded');
+        expect(locator.elementHandle).not.toHaveBeenCalled();
+    });
+
+    it('fails and disposes the handle when the element is hidden after it became stable', async () => {
+        expect.assertions(2);
+        const { element } = makeStableLocator([], false);
+
+        await expect(waitForStable({ timeout: 500 })).rejects.toThrow(
+            'Element #victim became hidden while waiting for it to be stable.',
+        );
+        expect(element.dispose).toHaveBeenCalledTimes(1);
     });
 });
