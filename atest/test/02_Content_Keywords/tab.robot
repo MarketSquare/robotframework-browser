@@ -28,7 +28,9 @@ Tab Button With Options
 Tab Button With Modifiers
     [Setup]    Open Page With Touch Enabled
     Tap    \#clickWithOptions    Shift    Alt
-    Get Text    text=Please input your user name and password and click the login button.
+    Get Text    id=click_count    ==    1
+    Get Text    id=shift_key    ==    true
+    Get Text    id=alt_key    ==    true
 
 *** Keywords ***
 Open Page With Touch Enabled

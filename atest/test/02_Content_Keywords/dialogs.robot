@@ -5,12 +5,19 @@ Test Setup    New Page    ${LOGIN_URL}
 
 *** Test Cases ***
 Dismiss Alert
+    [Setup]    New Page    ${DIALOGS_URL}
+    Handle Future Dialogs    action=accept
+    Click    id=confirm_btn
+    Get Text    id=confirm    ==    true
     Handle Future Dialogs    action=dismiss
-    Click    \#alerts
+    Click    id=confirm_btn
+    Get Text    id=confirm    ==    false
 
 Accept Alert
+    [Setup]    New Page    ${DIALOGS_URL}
     Handle Future Dialogs    action=accept
-    Click    \#alerts
+    Click    id=confirm_btn
+    Get Text    id=confirm    ==    true
 
 Promptinput Works
     Handle Future Dialogs    action=accept    prompt_input=Some Input String

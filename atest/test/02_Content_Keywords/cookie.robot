@@ -327,7 +327,12 @@ Delete All Cookies With Name Deletes Every Partition
     Cookie Names Should Be    plain
 
 Eat All Cookies
+    ${url} =    Get Url
+    Add Cookie    session    1    url=${url}
+    Add Cookie    consent    2    url=${url}
+    Cookie Names Should Be    session    consent
     Eat All Cookies
+    Cookie Names Should Be
 
 Get Cookie
     [Tags]    no-windows-support
@@ -397,7 +402,9 @@ Get Cookie And No Expiry
     New Context
     New Page    about:blank
     Add Cookie    tidii    kala    http://address.com/to/site
-    Get Cookie    tidii    return_type=dict
+    ${cookie} =    Get Cookie    tidii    return_type=dict
+    Should Be Equal    ${cookie}[value]    kala
+    Should Be True    $cookie.expires is None or $cookie.expires.timestamp() == -1
 
 *** Keywords ***
 Open New Context To Form Page

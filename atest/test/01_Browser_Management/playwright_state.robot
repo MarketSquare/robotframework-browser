@@ -353,7 +353,7 @@ Switch Context With ALL Browsers
 Switch Page With ALL Browsers Failing
     ${ids} =    Open Two Browsers With Two Contexts Of Two Pages
 
-    Get Browser Ids    ALL    then    len(value) == 2
+    Get Browser Ids    ALL    validate    len(value) == 2
     Get Context Ids    ACTIVE    ALL    equals    ${ids}[context12]    ${ids}[context22]
     Get Context Ids    ALL    ${ids}[browser1]    equals    ${ids}[context11]    ${ids}[context12]
     Get Page Ids    ACTIVE    ACTIVE    ACTIVE    equals    ${ids}[page222][page_id]

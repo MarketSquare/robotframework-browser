@@ -117,8 +117,8 @@ Get Scroll Size With Strict
     ...    *strict mode violation*//input*resolved to ${INPUT_ELEMENT_COUNT_IN_LOGIN} elements*
     ...    Get Scroll Size    //input
     Set Strict Mode    False    scope=Test
-    ${size} =    Get Scroll Size    //input
-    Should Be True    ${size}[width] >= 0
+    ${width} =    Get Property    id=username_field    scrollWidth
+    Get Scroll Size    //input    width    ==    ${width}
 
 Get Scroll Size Element Default Error
     [Tags]    expect_error
