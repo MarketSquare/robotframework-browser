@@ -207,43 +207,42 @@ Get Client Size Element
     Should Be True    ${size}
 
 Get Scroll Position
+    Scroll To    ${None}    top    left
+    ${client} =    Get Client Size
     ${position} =    Get Scroll Position
-    Should Be True    ${position}[top] >= 0
-    Should Be True    ${position}[left] >= 0
-    Should Be True    ${position}[bottom] > 0
-    Should Be True    ${position}[right] > 0
-    Length Should Be    ${position}    4
+    VAR    &{expected} =    top=${0}    left=${0}    bottom=${client}[height]    right=${client}[width]
+    Dictionaries Should Be Equal    ${position}    ${expected}
 
 Get Scroll Position Element
-    Get Scroll Position    h1    top    >=    0
+    [Setup]    Ensure Location    ${TABLES_URL}
+    Click    id=divscroll
+    Scroll To    id=scrollable    200
+    Get Scroll Position    id=scrollable    top    ==    200
 
 Get Scroll Size
     ${size} =    Get Scroll Size
-    Should Be True    ${size}[width] >= 0
-    Should Be True    ${size}[height] >= 0
-    Length Should Be    ${size}    2
+    Scroll Size Should Match Document    ${size}
 
 Get Scroll Size With Strict No Element
+    Set Strict Mode    True    scope=Test
     ${size} =    Get Scroll Size
-    Should Be True    ${size}[width] >= 0
+    Scroll Size Should Match Document    ${size}
 
 Get Scroll Size Element
-    Get Scroll Size    h1    width    >=    0
+    ${width} =    Get Property    h1    scrollWidth
+    Get Scroll Size    h1    width    ==    ${width}
 
 Get Viewport Size
     ${size} =    Get Viewport Size
-    Should Be True    ${size}[width] >= 0
-    Should Be True    ${size}[height] >= 0
-    Length Should Be    ${size}    2
+    VAR    &{expected} =    width=${1280}    height=${720}
+    Dictionaries Should Be Equal    ${size}    ${expected}
 
 Get Element States
     Wait For Elements State    h1
     ${state} =    Get Element States    h1
     Sort List    ${state}
     VAR    @{expected} =    attached    defocused    enabled    visible
-    FOR    ${state}    ${exp}    IN ZIP    ${state}    ${expected}
-        Should Be Equal    ${state}    ${exp}
-    END
+    Lists Should Be Equal    ${state}    ${expected}
 
 Get Element States Check Hidden And Retry
     [Tags]    slow
@@ -314,7 +313,7 @@ Get Element States Return Flags
     [Setup]    Ensure Location    ${ELEMENT_STATE_URL}
     Wait For Elements State    [name="enabled_input"]
     ${flags} =    Get Element States    [name="enabled_input"]    return_names=False
-    Evaluate    $flags & (type($flags).attached | type($flags).visible) == 5
+    Should Be True    $flags & (type($flags).attached | type($flags).visible) == 5
     Wait For Elements State    [name="enabled_input"]    stable
     ${input_state} =    Get Element States    [name="enabled_input"]    return_names=False
     Wait For Elements State    [name="enabled_password"]    stable
@@ -344,7 +343,8 @@ Get Console Log Test
     Should Be Equal    ${logs}[${index2}][type]    error
     Should Be Equal    ${logs}[${index2}][text]    1
     Should Be Equal    ${logs}[${index3}][type]    warning
-    Should Be True    int($logs[${index3}]['text']) >= 0
+    ${delay} =    Get Text    id=mouse_delay_time
+    Should Be Equal    ${logs}[${index3}][text]    ${delay}
     ${errors} =    Get Page Errors    validate    len(value) == 1
     Should Be Equal    ${errors}[0][name]    EvalError
     Should Be Equal    ${errors}[0][message]    You are not allowed to use this site
@@ -364,6 +364,13 @@ Get Console Log Test
     ...    $now - datetime.datetime.strptime($first_log['time'], '%Y-%m-%dT%H:%M:%S.%f%z') < datetime.timedelta(seconds=0.5)
 
 *** Keywords ***
+Scroll Size Should Match Document
+    [Arguments]    ${size}
+    ${width} =    Evaluate JavaScript    ${None}    () => document.scrollingElement.scrollWidth
+    ${height} =    Evaluate JavaScript    ${None}    () => document.scrollingElement.scrollHeight
+    VAR    &{expected} =    width=${width}    height=${height}
+    Dictionaries Should Be Equal    ${size}    ${expected}
+
 Setup Basic Getters
     Close Page    ALL
     Ensure Open Page    ${LOGIN_URL}
