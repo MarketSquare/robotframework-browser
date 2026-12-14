@@ -1943,7 +1943,7 @@ wheels = [
 
 [[package]]
 name = "robotframework-robocop"
-version = "9.5.0"
+version = "9.5.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "jinja2" },
@@ -1957,9 +1957,9 @@ dependencies = [
     { name = "typing-extensions" },
     { name = "tzdata", marker = "sys_platform == 'win32'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/e8/65/a01f9d85e1edea8603dba4e82bb506711ee173cd0171393076cdb3ca3c2e/robotframework_robocop-9.5.0.tar.gz", hash = "sha256:01781a53cbc352e59906d99fb282a63b856eafec08dc38c8da354458cf534dc7", size = 1242488, upload-time = "2026-12-01T09:55:28.837Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/40/fa/f52808896a677fb803c209da1d13690d7c7427322d7f7a13e4a75ccb6261/robotframework_robocop-9.5.1.tar.gz", hash = "sha256:339e2ec04532bb3df6be8da9daa2f0be658392ee387f9389567c8149aa486ff4", size = 1243253, upload-time = "2026-12-09T09:09:36.195Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/b4/d2/b080548128c93e23ac9ec540061d843895e97a76038fbd496a7511def292/robotframework_robocop-9.5.0-py3-none-any.whl", hash = "sha256:ad3ee13368a4b83b57256a845202288ee53e4696d139d1e69bc3a4fbab1c099a", size = 463327, upload-time = "2026-12-01T09:55:27.547Z" },
+    { url = "https://files.pythonhosted.org/packages/4e/f0/6c1a5eee52f57e74929df3de8e8833e47a94ef5f0a935584bd4d9fb8dfaa/robotframework_robocop-9.5.1-py3-none-any.whl", hash = "sha256:0bb76853385ee82856a27c1d31d15908c88b6ad9e6a5a4a12dd88bb62b8a90e2", size = 463480, upload-time = "2026-12-09T09:09:34.753Z" },
 ]
 
 [[package]]
