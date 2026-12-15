@@ -269,7 +269,7 @@ describe('download', () => {
 
         await expect(
             download(
-                { url: 'http://localhost/file', path: '', downloadTimeout: 0, waitForFinish: true } as any,
+                { url: 'http://localhost/file', path: '', downloadTimeout: 0, waitForFinish: true },
                 makeMockStateWithActivePage(page),
             ),
         ).rejects.toThrow('Timeout 1000ms exceeded');
@@ -321,10 +321,7 @@ describe('addScriptTag', () => {
         mockFindLocator.mockResolvedValue({ elementHandle: jest.fn().mockResolvedValue(element) } as any);
         const page = { mainFrame: () => makeFrame() };
         await expect(
-            addScriptTag(
-                { content: 'x', frameSelector: 'id=f', strict: false } as any,
-                makeMockStateWithActivePage(page),
-            ),
+            addScriptTag({ content: 'x', frameSelector: 'id=f', strict: false }, makeMockStateWithActivePage(page)),
         ).rejects.toThrow('No frame found for frame_selector id=f.');
         expect(element.dispose).toHaveBeenCalled();
     });
