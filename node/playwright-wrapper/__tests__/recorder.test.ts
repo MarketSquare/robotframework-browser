@@ -585,10 +585,10 @@ describe('recorderStop', () => {
     });
 
     it('tolerates a context without the recorder or without pages', async () => {
-        await expect(recorderStop({} as any, stateFor(fakeRecorderContext([])))).resolves.toEqual({
+        await expect(recorderStop({}, stateFor(fakeRecorderContext([])))).resolves.toEqual({
             log: 'Recording stopped.',
         });
-        await expect(recorderStop({} as any, stateFor(undefined))).resolves.toEqual({
+        await expect(recorderStop({}, stateFor(undefined))).resolves.toEqual({
             log: 'No context to stop recording in.',
         });
     });

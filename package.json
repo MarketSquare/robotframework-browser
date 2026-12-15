@@ -12,7 +12,7 @@
     "@types/express": "^5.0.6",
     "@types/jest": "^30.0.0",
     "@types/morgan": "^1.9.10",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/strip-comments": "^2.0.4",
     "busboy": "^1.6.0",
@@ -26,7 +26,7 @@
     "jest": "^30.5.2",
     "lint-staged": "^17.7.0",
     "morgan": "^1.12.1",
-    "prettier": "^3.10.2",
+    "prettier": "^3.10.3",
     "react": "^19.3.1",
     "react-dnd": "^16.0.1",
     "react-dnd-html5-backend": "^16.0.1",
@@ -35,9 +35,9 @@
     "ts-jest": "^29.4.15",
     "ts-loader": "^9.6.2",
     "ts-node": "^10.9.2",
-    "ts-proto": "^2.24.3",
+    "ts-proto": "^2.25.0",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.75.0"
+    "typescript-eslint": "^8.76.0"
   },
   "dependencies": {
     "@bufbuild/protobuf": "^2.17.0",
@@ -50,9 +50,12 @@
   },
   "overrides": {
     "babel-plugin-istanbul": {
-      "test-exclude": "^7.0.2"
+      "test-exclude": {
+        ".": "^8.0.0",
+        "minimatch": "^11.0.8"
+      }
     },
-    "glob": "^13.0.0"
+    "glob": "^14.0.9"
   },
   "scripts": {
     "build-test-app": "node ./node/build.testapp.js",
