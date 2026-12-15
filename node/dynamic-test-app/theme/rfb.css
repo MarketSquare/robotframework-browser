@@ -1,0 +1,442 @@
+/*
+ * "rfb": the Test App in the dark look of robotframework-browser.org.
+ * Active only when the server starts with `--theme rfb`.
+ *
+ * Rules for this file, so a themed page behaves like the plain one:
+ * - no text-transform: it changes what innerText, and so Get Text, returns;
+ * - no display, visibility or overflow on page elements: they decide what is
+ *   visible and clickable;
+ * - the header bar ignores the pointer, so it never intercepts a click.
+ *
+ * Fonts come from robotframework-browser.org (served with CORS); without a
+ * network the page falls back to system fonts.
+ */
+
+@font-face {
+    font-family: 'OCR A';
+    src: url('https://robotframework-browser.org/fonts/ocr-a.woff') format('woff');
+    font-display: swap;
+}
+@font-face {
+    font-family: 'IBM Plex Sans';
+    src: url('https://robotframework-browser.org/fonts/plex-sans-400.woff2') format('woff2');
+    font-weight: 400;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'IBM Plex Sans';
+    src: url('https://robotframework-browser.org/fonts/plex-sans-600.woff2') format('woff2');
+    font-weight: 600;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'IBM Plex Mono';
+    src: url('https://robotframework-browser.org/fonts/plex-mono-400.woff2') format('woff2');
+    font-display: swap;
+}
+
+/* Dark tokens of robotframework-browser.org, app/assets/css/tokens.css */
+:root {
+    --paper: #1c2227;
+    --chrome: #232a30;
+    --panel: #222930;
+    --line: #38424a;
+    --line-strong: #4e5a63;
+    --ink: #e2e1d7;
+    --dim: #a3afb5;
+    --faint: #8b979d;
+    --red: #ff6b5e;
+    --red-soft: #2e1b19;
+    --green: #4cc253;
+    --teal: #00c0b5;
+    --term-bg: #12171a;
+    --term-chrome: #253039;
+    --term-line: #3a464e;
+    --term-teal: #2bd9cc;
+    --tok-sand: #e0d3a3;
+    --tok-amber: #ffb86b;
+    --font-display: 'OCR A', 'IBM Plex Mono', ui-monospace, monospace;
+    --font-sans: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, sfmono-regular, menlo, monospace;
+    --bar: 56px;
+    color-scheme: dark;
+    accent-color: var(--teal);
+}
+
+html {
+    background: var(--paper);
+}
+
+body {
+    margin: 0;
+    padding: calc(var(--bar) + 32px) 40px 40px;
+    background-color: var(--paper);
+    background-image: radial-gradient(rgb(226 225 215 / 5%) 1.2px, transparent 1.2px);
+    background-size: 28px 28px;
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- header bar ---------- */
+
+body::before {
+    content: 'BROWSER  /  TEST APP';
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 2147483000;
+    height: var(--bar);
+    box-sizing: border-box;
+    padding: 0 40px 0 88px;
+    line-height: var(--bar);
+    white-space: pre;
+    font: 15px/var(--bar) var(--font-display);
+    letter-spacing: 0.2em;
+    color: var(--ink);
+    background:
+        url('/theme/logo.svg') 40px center / 34px auto no-repeat,
+        linear-gradient(var(--chrome), var(--chrome));
+    border-bottom: 1px solid var(--line);
+    pointer-events: none;
+}
+
+body::after {
+    content: '';
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 2147483001;
+    height: 2px;
+    background: linear-gradient(90deg, var(--red) 0 33%, var(--green) 33% 66%, var(--teal) 66%);
+    pointer-events: none;
+}
+
+/* Pages inside frames get no bar of their own. */
+html[data-framed] body {
+    padding: 8px 10px;
+    font-size: 14px;
+    background-image: none;
+}
+html[data-framed] body::before,
+html[data-framed] body::after {
+    content: none;
+}
+
+/* ---------- type ---------- */
+
+h1,
+h2,
+h3,
+h4 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    letter-spacing: 0.06em;
+    line-height: 1.2;
+    color: var(--ink);
+    margin: 0 0 0.6em;
+}
+h1 {
+    font-size: 40px;
+}
+* + h2,
+* + h3 {
+    margin-top: 1.4em;
+}
+h1::before {
+    content: 'Test App';
+    display: block;
+    margin-bottom: 10px;
+    font-size: 13px;
+    letter-spacing: 0.3em;
+    color: var(--green);
+}
+h2 {
+    font-size: 26px;
+}
+h3 {
+    font-size: 20px;
+}
+h4 {
+    font-size: 16px;
+}
+
+p,
+li,
+label,
+legend,
+td,
+th,
+dt,
+dd {
+    color: inherit;
+}
+
+p {
+    color: var(--dim);
+    max-width: 75ch;
+}
+
+a {
+    color: var(--teal);
+    text-decoration-color: rgb(0 192 181 / 45%);
+    text-underline-offset: 3px;
+}
+a:hover {
+    text-decoration-color: var(--teal);
+}
+
+hr {
+    border: 0;
+    border-top: 1px solid var(--line);
+}
+
+::selection {
+    background: rgb(0 192 181 / 35%);
+}
+
+/* ---------- form controls ---------- */
+
+input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file'], [type='image']),
+select,
+textarea {
+    background: var(--term-bg);
+    color: var(--ink);
+    border: 1px solid var(--line-strong);
+    border-radius: 5px;
+    padding: 5px 9px;
+    font: 13px/1.4 var(--font-mono);
+    transition:
+        border-color 0.15s,
+        box-shadow 0.15s;
+}
+
+input::placeholder,
+textarea::placeholder {
+    color: var(--faint);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    outline: none;
+    border-color: var(--teal);
+    box-shadow: 0 0 0 3px rgb(0 192 181 / 25%);
+}
+
+select[multiple],
+select[size] {
+    padding: 4px;
+}
+option {
+    background: var(--term-bg);
+    color: var(--ink);
+}
+option:checked {
+    background: rgb(0 192 181 / 35%);
+}
+
+input[type='file'] {
+    color: var(--dim);
+    font: 14px var(--font-sans);
+}
+
+input:disabled,
+select:disabled,
+textarea:disabled,
+button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+input[readonly] {
+    border-style: dashed;
+}
+
+button,
+input[type='button'],
+input[type='submit'],
+input[type='reset'],
+input[type='file']::file-selector-button {
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    padding: 5px 11px;
+    margin: 2px;
+    font: 12px/1.3 var(--font-display);
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    transition:
+        color 0.15s,
+        border-color 0.15s,
+        background 0.15s;
+}
+button:hover:not(:disabled),
+input[type='button']:hover:not(:disabled),
+input[type='file']::file-selector-button:hover {
+    border-color: var(--teal);
+    color: var(--teal);
+}
+button:focus-visible,
+input[type='button']:focus-visible,
+input[type='submit']:focus-visible {
+    outline: 2px solid var(--teal);
+    outline-offset: 2px;
+}
+
+/* the main action of a page: red like "Get started" on the site */
+button[type='submit'],
+input[type='submit'],
+#login_button {
+    background: var(--red);
+    border-color: var(--red);
+    color: var(--term-bg);
+}
+button[type='submit']:hover:not(:disabled),
+input[type='submit']:hover:not(:disabled),
+#login_button:hover:not(:disabled) {
+    background: #ff8a7f;
+    border-color: #ff8a7f;
+    color: var(--term-bg);
+}
+
+fieldset {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-top: 3px solid var(--teal);
+    border-radius: 7px;
+    padding: 18px 22px;
+    margin: 0 0 22px;
+}
+legend {
+    font-family: var(--font-display);
+    letter-spacing: 0.16em;
+    color: var(--teal);
+    padding: 0 8px;
+}
+
+/* ---------- code and output ---------- */
+
+pre,
+code,
+kbd,
+samp {
+    font-family: var(--font-mono);
+}
+pre {
+    background: var(--term-bg);
+    color: var(--ink);
+    border: 1px solid var(--term-line);
+    border-radius: 7px;
+    padding: 14px 18px;
+    font-size: 13px;
+    line-height: 1.6;
+}
+code {
+    color: var(--term-teal);
+}
+
+/* ---------- tables ---------- */
+
+table {
+    border-collapse: collapse;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+}
+caption {
+    font-family: var(--font-display);
+    letter-spacing: 0.16em;
+    color: var(--teal);
+    padding: 10px;
+}
+th {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 13px;
+    letter-spacing: 0.12em;
+    color: var(--dim);
+    background: var(--chrome);
+    text-align: left;
+}
+th,
+td {
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--line);
+}
+tr:hover > td {
+    background: rgb(0 192 181 / 6%);
+}
+
+/* ---------- frames and media ---------- */
+
+iframe {
+    background: var(--paper);
+    border: 1px solid var(--line-strong);
+    border-radius: 7px;
+}
+frameset,
+frame {
+    border-color: var(--line);
+}
+img {
+    max-width: 100%;
+}
+
+::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+::-webkit-scrollbar-thumb {
+    background: var(--line-strong);
+    border-radius: 5px;
+}
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+/* ---------- pages with their own light styles ---------- */
+
+/* demo.css: welcome page and friends */
+#container {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-top: 3px solid var(--teal);
+    border-radius: 7px;
+    box-shadow: 0 24px 60px -30px rgb(0 0 0 / 90%);
+}
+
+/* credentials.html */
+#status {
+    background: var(--term-bg);
+    border-color: var(--term-line);
+    border-radius: 7px;
+    color: var(--term-teal);
+    font-family: var(--font-mono);
+}
+
+/* React events page: the log has an inline light background */
+#event_log {
+    background: var(--term-bg) !important;
+    border-color: var(--term-line) !important;
+    border-radius: 7px;
+    color: var(--ink);
+}
+
+/* React login page: the progress bar is placed at top: 660px, under the plain page's
+   content; the themed content is taller, so the bar follows it instead. */
+#progress {
+    position: relative !important;
+    top: auto !important;
+    margin-top: 24px;
+    background-color: var(--line) !important;
+    border-radius: 4px;
+    overflow: hidden;
+}
+#progress_bar {
+    background-color: var(--green) !important;
+}
+#progress > div:last-child {
+    color: var(--ink) !important;
+    font: 13px/30px var(--font-display);
+}
