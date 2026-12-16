@@ -14,6 +14,7 @@
 
 import json
 import os
+import shutil
 from contextlib import suppress
 from copy import copy
 from datetime import UTC, datetime, timedelta
@@ -163,6 +164,7 @@ class PlaywrightState(LibraryComponent):
                 self.library.pause_on_failure.clear()
                 logger.info(response.log)
                 self.browser_arg_mapping.clear()
+                self._remove_temp_traces_of_closed_browsers()
                 return
             if browser != SelectionType.CURRENT:
                 self.switch_browser(browser)
@@ -171,6 +173,7 @@ class PlaywrightState(LibraryComponent):
             closed_browser_id = response.body
             self.delete_browser_id_from_arg_mapping(closed_browser_id)
             self._forget_traces_of_closed_contexts()
+            self._remove_temp_traces_of_closed_browsers()
             self.library.pause_on_failure.discard(closed_browser_id)
             logger.info(response.log)
 
@@ -232,6 +235,7 @@ class PlaywrightState(LibraryComponent):
                 contexts = self._get_context(context, browser_instance["contexts"])
                 self._close_pw_context(contexts, save_trace)
         self._forget_traces_of_closed_contexts()
+        self._remove_temp_traces_of_closed_browsers()
 
     @keyword(tags=("Setter", "BrowserControl"))
     def start_tracing(
@@ -365,6 +369,26 @@ class PlaywrightState(LibraryComponent):
     def _forget_traces_of_closed_contexts(self):
         if self.running_traces.any_running:
             self.running_traces.keep_only(self.get_context_ids())
+
+    def _remove_temp_traces_of_closed_browsers(self):
+        """Removes the directories Playwright recorded the traces of closed browsers in.
+
+        The directory belongs to the browser, not to a context: other contexts of an
+        open browser can still record into it. Closing the context of a persistent
+        browser closes the browser too, so the open browsers are asked for.
+        """
+        if not any(path.is_dir() for _, path in self.temp_traces):
+            return
+        open_browsers = {
+            browser["id"]
+            for browser in self._get_browser_catalog(include_page_details=False)
+        }
+        for browser_id, path in self.temp_traces:
+            if browser_id not in open_browsers:
+                shutil.rmtree(path, ignore_errors=True)
+        self.temp_traces = [
+            item for item in self.temp_traces if item[0] in open_browsers
+        ]
 
     def _close_pw_context(self, contexts, save_trace=True):
         with self.playwright.grpc_channel() as stub:
@@ -700,6 +724,7 @@ class PlaywrightState(LibraryComponent):
             )
             logger.info(response.log)
             self.browser_arg_mapping[parameter_hash] = response.body
+            self.temp_traces.append((response.body, Path(params["tracesDir"])))
             return response.body
 
     @keyword(tags=("Setter", "BrowserControl"))
@@ -1121,6 +1146,7 @@ class PlaywrightState(LibraryComponent):
             logger.info(response.log)
             logger.info(context_options)
             browser_id = response.browserId
+            self.temp_traces.append((browser_id, Path(params["tracesDir"])))
 
             if url:
                 try:

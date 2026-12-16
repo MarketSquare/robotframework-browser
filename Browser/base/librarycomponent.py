@@ -51,6 +51,7 @@ class LibraryComponent:
         self.library = library
         self._crypto: Any | None = None
         self.browser_arg_mapping: dict[int, str] = {}
+        self.temp_traces: list[tuple[str, Path]] = []
 
     @property
     def playwright(self):
