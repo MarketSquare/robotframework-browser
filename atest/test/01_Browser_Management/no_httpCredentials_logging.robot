@@ -1,8 +1,9 @@
 *** Settings ***
-Resource         imports.resource
+Resource          imports.resource
 
-Suite Setup      New Browser
-Test Teardown    Close Context
+Suite Setup       New Browser    reuse_existing=False
+Suite Teardown    Close Browser
+Test Teardown     Close Context
 
 *** Test Cases ***
 New Context No Mask For HttpCredentials When Not Defined
