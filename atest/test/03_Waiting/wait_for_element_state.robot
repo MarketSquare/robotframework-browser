@@ -45,6 +45,7 @@ Wait For Elements State Stable Shares Browser Timeout With Visible Wait
     ${error} =    Run Keyword And Expect Error
     ...    *elementHandle.waitForElementState: Timeout *ms exceeded*
     ...    Wait For Elements State    \#victim    stable
+    Should Match Regexp    ${error}    waitForElementState: Timeout \\d+ms exceeded
     Should Not Contain    ${error}    Timeout 2000ms exceeded
 
 Wait For Elements State Attached With Strict On WaitForElementsState

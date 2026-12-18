@@ -392,6 +392,19 @@ describe('waitForElementState', () => {
         expect(element.waitForElementState).toHaveBeenCalledWith('stable', { timeout: undefined });
     });
 
+    it('rounds the remaining budget up to whole milliseconds', async () => {
+        jest.spyOn(performance, 'now')
+            .mockReturnValueOnce(1000)
+            .mockReturnValueOnce(1000.4)
+            .mockReturnValueOnce(1999.6);
+        const { locator, element } = makeStableLocator();
+
+        await waitForStable({ timeout: 1000 });
+
+        expect(locator.elementHandle).toHaveBeenCalledWith({ timeout: 1000 });
+        expect(element.waitForElementState).toHaveBeenCalledWith('stable', { timeout: 1 });
+    });
+
     it('fails with a timeout when the budget runs out before the stable wait', async () => {
         expect.assertions(2);
         jest.spyOn(performance, 'now').mockReturnValueOnce(1000).mockReturnValueOnce(1500);
