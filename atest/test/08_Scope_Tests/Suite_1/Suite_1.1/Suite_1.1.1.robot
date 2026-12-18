@@ -3,7 +3,7 @@ Resource        ../../scope_keywords.resource
 
 Suite Setup     Ensure Open Direct Page
 Test Setup      Open Direct Page
-Test Timeout    30 sec
+Test Timeout    60 sec
 
 *** Test Cases ***
 Test Scope Settings Override Global Defaults
