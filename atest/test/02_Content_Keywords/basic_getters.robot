@@ -207,10 +207,12 @@ Get Client Size Element
     Should Be True    ${size}
 
 Get Scroll Position
-    Scroll To    ${None}    top    left
+    [Setup]    Ensure Location    ${TABLES_URL}
+    Scroll To    ${None}    100    50
     ${client} =    Get Client Size
     ${position} =    Get Scroll Position
-    VAR    &{expected} =    top=${0}    left=${0}    bottom=${client}[height]    right=${client}[width]
+    VAR    &{expected} =    top=${100}    left=${50}
+    ...    bottom=${{100 + $client['height']}}    right=${{50 + $client['width']}}
     Dictionaries Should Be Equal    ${position}    ${expected}
 
 Get Scroll Position Element
@@ -229,8 +231,17 @@ Get Scroll Size With Strict No Element
     Scroll Size Should Match Document    ${size}
 
 Get Scroll Size Element
-    ${width} =    Get Property    h1    scrollWidth
-    Get Scroll Size    h1    width    ==    ${width}
+    Evaluate JavaScript    ${None}
+    ...    () => {
+    ...    const box = document.createElement('div');
+    ...    box.id = 'scroll_size_box';
+    ...    box.style = 'width: 100px; height: 50px; overflow: auto;';
+    ...    box.innerHTML = '<div style="width: 300px; height: 200px;"></div>';
+    ...    document.body.append(box);
+    ...    }
+    VAR    &{expected} =    width=${300}    height=${200}
+    Get Scroll Size    id=scroll_size_box    all    ==    ${expected}
+    [Teardown]    Evaluate JavaScript    id=scroll_size_box    (box) => box.remove()
 
 Get Viewport Size
     ${size} =    Get Viewport Size
