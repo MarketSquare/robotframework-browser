@@ -292,7 +292,7 @@ export async function waitForElementState(
                     `Timeout ${effectiveTimeout}ms exceeded while waiting for element ${selector} to be stable.`,
                 );
             }
-            return remaining;
+            return Math.ceil(remaining);
         };
         await locator.waitFor({ state: 'visible', timeout: effectiveTimeout });
         const element = await locator.elementHandle({ timeout: remainingTimeout() });
