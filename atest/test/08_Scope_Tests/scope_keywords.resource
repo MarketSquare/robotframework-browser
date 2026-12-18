@@ -62,8 +62,20 @@ Open Framed Page
     Go To    ${WAIT_URL_FRAMED}    timeout=${LOAD_TIMEOUT}
     Wait For Framed Page
 
+Ensure Browser Page
+    [Documentation]    Opens a browser and a page, or switches to the first page, without
+    ...    navigating. `Ensure Open Page` reloads under the browser timeout, which these
+    ...    suites have just set to 1000 ms; the callers navigate under a timeout of their own.
+    New Browser    ${BROWSER}    headless=${HEADLESS}
+    ${page_ids} =    Get Page Ids
+    IF    len($page_ids) == 0
+        New Page
+    ELSE
+        Switch To Page    ${page_ids}[0]
+    END
+
 Ensure Open Framed Page
-    Ensure Open Page
+    Ensure Browser Page
     Open Framed Page
 
 Open Framed Page In New Page
@@ -74,5 +86,5 @@ Open Direct Page
     Go To    ${WAIT_URL_DIRECT}    timeout=${LOAD_TIMEOUT}
 
 Ensure Open Direct Page
-    Ensure Open Page
+    Ensure Browser Page
     Open Direct Page
