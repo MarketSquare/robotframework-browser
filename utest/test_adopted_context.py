@@ -57,19 +57,7 @@ def sent_options(stub_method) -> dict:
 def test_no_tracing_and_no_recording_by_default(browser: Browser):
     options = browser.adopted_context_options()
 
-    assert options["tracing"] is None
-    assert options["recordVideo"] is None
-    assert options["recordHar"] is None
-
-
-def test_traces_dir_is_a_new_folder_in_browsers_temporary_trace_folder(
-    browser: Browser,
-):
-    first = browser.adopted_context_options()["tracesDir"]
-    second = browser.adopted_context_options()["tracesDir"]
-
-    assert Path(first).parent == browser.traces_temp
-    assert first != second
+    assert options == {"tracing": None, "recordVideo": None, "recordHar": None}
 
 
 def test_tracing_follows_new_context(browser: Browser, tmpdir):

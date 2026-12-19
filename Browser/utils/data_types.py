@@ -823,7 +823,6 @@ class AdoptedContextOptions(TypedDict):
     tracing: str | None
     recordVideo: RecordVideo | None
     recordHar: RecordHar | None
-    tracesDir: str
 
 
 class _HttpCredentials(TypedDict):

@@ -174,7 +174,8 @@ _Avoid_: output file, log file, report
 A file the library or Playwright uses only during the run and deletes automatically, such as a
 download without a chosen path. When the **Node side** shares the filesystem, the library's
 own temp files live under `${OUTPUT_DIR}/browser`; otherwise they live in a temp folder on the
-**Node side**.
+**Node side**. Playwright's own temp files, such as the working files of a trace, live in
+Playwright's temp folder on the **Node side** and are deleted when their browser closes.
 _Avoid_: scratch file, cache file
 
 **Staging**:

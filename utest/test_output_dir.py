@@ -30,10 +30,6 @@ def test_default_output_paths_stay_in_construction_cwd(monkeypatch, tmp_path):
     assert browser.outputdir == str(caller_cwd)
     assert browser.screenshots_output == caller_cwd / "browser" / "screenshot"
     assert browser.traces_output == caller_cwd / "browser" / "traces"
-    assert browser.traces_temp == caller_cwd / "browser" / "traces" / "temp"
-    assert Path(browser.adopted_context_options()["tracesDir"]).parent == (
-        caller_cwd / "browser" / "traces" / "temp"
-    )
     assert browser._browser_control._get_screenshot_path(
         "robotframework-browser-screenshot-{index}", "png"
     ) == (caller_cwd / "browser" / "screenshot" / "robotframework-browser-screenshot-1")

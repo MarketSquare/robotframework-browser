@@ -214,10 +214,6 @@ class LibraryComponent:
         return self.library.traces_output
 
     @property
-    def traces_temp(self) -> Path:
-        return self.library.traces_temp
-
-    @property
     def running_traces(self) -> RunningTraces:
         return self.library.running_traces
 
