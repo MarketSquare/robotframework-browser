@@ -930,13 +930,12 @@ class PlaywrightState(LibraryComponent):
                 ${OUTPUT_DIR}. Path to folders can be absolute or relative to
                 ${OUTPUT_DIR}/browser/traces. If boolean ``True`` or a directory is
                 given, the trace file will automatically be named
-                ``trace_{contextid}.zip``. Temporary trace files will be saved to
-                ${OUTPUT_DIR}/browser/traces/temp. Tracing is automatically closed when
-                context is closed. Temporary trace files will be automatically deleted
-                at start of each test execution. Trace file can be opened after the test
-                execution by running command from shell: ``rfbrowser show-trace
-                /path/to/trace.zip``. Tracing can also be enabled by setting a Robot
-                Framework variable or environment variable
+                ``trace_{contextid}.zip``. Tracing is automatically closed when
+                context is closed. Only the trace file goes to the output directory.
+                Playwright keeps its working files in its own temp folder until the
+                browser closes. Trace file can be opened after the test execution by running command from shell:
+                ``rfbrowser show-trace /path/to/trace.zip``. Tracing can also be enabled
+                by setting a Robot Framework variable or environment variable
                 ``ROBOT_FRAMEWORK_BROWSER_TRACING`` to ``True``.
           - ``userAgent``: Specific user agent to use in this context.
           - ``viewport``: A dictionary containing ``width`` and ``height``. Emulates
@@ -1163,7 +1162,6 @@ class PlaywrightState(LibraryComponent):
             "tracing": self._resolve_trace_file(tracing) or None,
             "recordVideo": self._record_video(recordVideo, viewport),
             "recordHar": self._record_har(recordHar),
-            "tracesDir": str(self.traces_temp / str(uuid4())),
         }
 
     def _register_adopted_context(self, report: AdoptedContextReport) -> None:
@@ -1243,7 +1241,6 @@ class PlaywrightState(LibraryComponent):
             raise ValueError(
                 f"Must use {SupportedBrowsers.chromium.name} browser with channel definition"
             )
-        params["tracesDir"] = str(self.traces_temp / str(uuid4()))
         return params
 
     def _new_context(self, options: str, trace_file: Path | str):

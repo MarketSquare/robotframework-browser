@@ -52,7 +52,8 @@ The work is tracked in issue #5620.
 - **Always set the default `downloadsPath`.** Rejected: with Node on another machine the
   browser would be told to download into a Python path, and downloads that work today in
   Playwright's temp folder would break. The default is set only when Node shares the
-  filesystem; `tracesDir` follows the same rule.
+  filesystem. The library sets no `tracesDir`, so a trace's working files stay in
+  Playwright's temp folder on the Node side (#5549).
 - **Fail on every relative environment path when Node does not share the working directory.**
   Rejected: setups that work today, such as two containers from the same image, would break. A
   keyword fails only when the resolved file does not exist where Node runs.

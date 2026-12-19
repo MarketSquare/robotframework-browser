@@ -28,8 +28,8 @@ plain `jsextension` keyword gets the same registration as a library built on Bro
 ## Consequences
 
 - **`adopted_context_options` stays** as the one Python step. It holds what only Python
-  knows: the trace path and `ROBOT_FRAMEWORK_BROWSER_TRACING`, the video folder and size, the
-  HAR path and `tracesDir`.
+  knows: the trace path and `ROBOT_FRAMEWORK_BROWSER_TRACING`, the video folder and size, and
+  the HAR path.
 - **`contextOptions` is optional.** Without it the video is still embedded, in the size of the
   viewport or 1280x720, and `Download` does not see `acceptDownloads`.
 - **An extension function may adopt several contexts**; each one is reported and registered.

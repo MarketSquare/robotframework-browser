@@ -41,11 +41,10 @@ async function adoptedContextOnCloseWasCalled() {
     return onCloseCalled;
 }
 
-async function openAdoptedPersistentContextWithRecording(userDataDir, url, headless, viewport, tracing, recordVideo, tracesDir, playwright, adoptContext) {
+async function openAdoptedPersistentContextWithRecording(userDataDir, url, headless, viewport, tracing, recordVideo, playwright, adoptContext) {
     const contextOptions = viewport ? { viewport, recordVideo } : { recordVideo };
     const context = await playwright.chromium.launchPersistentContext(userDataDir, {
         headless: String(headless).toLowerCase() !== 'false',
-        tracesDir,
         ...contextOptions,
     });
     await context.pages()[0].goto(url);

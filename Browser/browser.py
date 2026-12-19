@@ -524,7 +524,6 @@ class Browser(DynamicCore):
           - ``auto_delete_passed_tracing``: If ``auto_closing_level`` is set to
                 ``SUITE`` or ``TEST`` and ``tracing`` of `New Context` active, traces of
                 passed tests or suites, depending on the context scope, will not be saved.
-                Also temp files will all be deleted after the whole execution ends.
                 Independent of ``auto_closing_level``, a trace of `Start Tracing` that ends
                 with its passed test or suite is not saved either. A trace saved by
                 `Stop Tracing` or `Close Context` is always kept.
@@ -984,15 +983,13 @@ def {name}(self, {", ".join(argument_names_and_default_values_texts)}):
         context with, or 1280x720. A relative ``path`` of ``recordHar`` becomes
         relative to the output directory. A RegExp ``urlFilter`` of ``recordHar``
         reaches the extension function as a JavaScript RegExp when the function
-        takes it as ``recordHar``. ``None`` means off. ``tracesDir`` is a
-        new folder for Playwright's temporary trace files, as Browser gives one to
-        each browser that it launches.
+        takes it as ``recordHar``. ``None`` means off.
 
         The keys can be passed to the extension function as keyword arguments:
-        ``tracing`` for the ``tracing`` option of ``adoptContext``, ``recordVideo``
-        and ``recordHar`` for Playwright when the extension creates the context, and
-        ``tracesDir`` when it launches a browser or an application. Pass the options
-        the context was created with as ``contextOptions`` of ``adoptContext``:
+        ``tracing`` for the ``tracing`` option of ``adoptContext``, and
+        ``recordVideo`` and ``recordHar`` for Playwright when the extension creates
+        the context. Pass the options the context was created with as
+        ``contextOptions`` of ``adoptContext``:
         Browser then registers the context like `New Context` registers its own, so
         the keyword calls become groups in the trace and the log embeds the video in
         its size.
@@ -1027,10 +1024,6 @@ def {name}(self, {", ".join(argument_names_and_default_values_texts)}):
     @property
     def traces_output(self) -> Path:
         return self.browser_output / "traces"
-
-    @property
-    def traces_temp(self) -> Path:
-        return self.traces_output / "temp"
 
     @property
     def tracing_group_mode(self) -> TracingGroupMode:
@@ -1286,10 +1279,6 @@ def {name}(self, {", ".join(argument_names_and_default_values_texts)}):
         self._playwright_state.stop_traces_of_scope(attrs["id"], attrs["status"])
         if self._auto_closing_level in [AutoClosingLevel.TEST, AutoClosingLevel.SUITE]:
             self.execute_auto_closing(name, attrs, "Suite", attrs["status"])
-
-    def _close(self):
-        if self.auto_delete_passed_tracing and self.traces_temp.is_dir():
-            shutil.rmtree(str(self.traces_temp), ignore_errors=True)
 
     def saves_trace_at_scope_end(self, status: str) -> bool:
         return not (self.auto_delete_passed_tracing and status == "PASS")

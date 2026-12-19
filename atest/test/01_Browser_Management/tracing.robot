@@ -40,10 +40,20 @@ Enable Tracing To File With Two Browsers
     Click    id=goes_hidden
     Close Context
     Close Browser    ALL
-    ${count} =    Glob Files Count    ${OUTPUT_DIR}/browser/traces
-    Should Be True    ${count} > ${1}    # There are leftover files
     File Should Not Be Empty    ${OUTPUT_DIR}/trace_1.zip
     File Should Not Be Empty    ${OUTPUT_DIR}/trace_2.zip
+
+Tracing With New Browser Leaves No Temporary Files In Output Directory
+    [Tags]    slow
+    New Browser    headless=${HEADLESS}    reuse_existing=False
+    New Context    tracing=trace_3.zip
+    New Page    ${LOGIN_URL}
+    Click    id=goes_hidden
+    Close Context
+    ${count} =    Glob Files Count    ${OUTPUT_DIR}/browser/traces
+    Should Be True    ${count} == ${0}
+    File Should Not Be Empty    ${OUTPUT_DIR}/trace_3.zip
+    Close Browser
 
 Check Show-Trace Command
     [Tags]    no-windows-support    # Is not stable in Windows
