@@ -5,41 +5,50 @@ from unittest.mock import MagicMock
 import pytest
 
 from Browser import Browser, ElementState
-from Browser.keywords import Waiter
+from Browser.generated.playwright_pb2 import Request, Response
 
 
-class Response:
-    log = "log message"
+def browser_with(stub: MagicMock, stub_grpc_channel) -> Browser:
+    browser = Browser()
+    stub_grpc_channel(browser, stub)
+    return browser
 
 
-def test_wait_for_state(ctx: MagicMock, response: MagicMock):
-    wait = Waiter(ctx)
-    wait._wait_for_elements_state = MagicMock(return_value=Response())  # type: ignore
-    result = wait.wait_for_elements_state("id=myText")
-    wait._wait_for_elements_state.assert_called_once_with(
-        "id=myText", ElementState.visible, None, ctx.strict_mode
+def test_wait_for_state_sends_selector_state_and_strict_mode(stub_grpc_channel):
+    stub = MagicMock()
+    stub.WaitForElementsState.return_value = Response.Empty(log="log message")
+    browser = browser_with(stub, stub_grpc_channel)
+    browser.wait_for_elements_state("id=myText")
+    stub.WaitForElementsState.assert_called_once_with(
+        Request.ElementSelectorWithOptions(
+            selector="id=myText", options=json.dumps({"state": "visible"}), strict=True
+        )
     )
-    assert isinstance(result, Response)
 
 
-def test_wait_for_state_error():
-    ctx = MagicMock()
-    ctx.timeout = 1000
-    wait = Waiter(ctx)
-    wait._wait_for_elements_state = MagicMock(side_effect=[AssertionError, "one"])
-    result = wait.wait_for_elements_state("id=myText")
-    assert wait._wait_for_elements_state.call_count == 2
-    assert result == "one"
+def test_wait_for_state_retries_after_an_error(stub_grpc_channel):
+    stub = MagicMock()
+    stub.WaitForElementsState.side_effect = [
+        AssertionError("not yet"),
+        Response.Empty(log="log message"),
+    ]
+    browser = browser_with(stub, stub_grpc_channel)
+    browser.wait_for_elements_state("id=myText")
+    assert stub.WaitForElementsState.call_count == 2
 
 
-def test_wait_for_function():
-    ctx = MagicMock()
-    ctx.timeout = 1000
-    wait = Waiter(ctx)
-    wait._wait_for_function = MagicMock(side_effect=[AssertionError, "10"])
-    wait.wait_for_elements_state("id=myText", ElementState.checked)
-    assert wait._wait_for_function.call_count == 2
-    assert wait._wait_for_function.call_args.args[0] == "e => e.checked"
+def test_wait_for_checked_state_retries_the_checked_function(stub_grpc_channel):
+    stub = MagicMock()
+    stub.WaitForFunction.side_effect = [
+        AssertionError("not yet"),
+        Response.Json(log="log message", json="true"),
+    ]
+    browser = browser_with(stub, stub_grpc_channel)
+    browser.wait_for_elements_state("id=myText", ElementState.checked)
+    assert stub.WaitForFunction.call_count == 2
+    assert stub.WaitForFunction.call_args.args[0] == Request.WaitForFunctionOptions(
+        script="e => e.checked", selector="id=myText", options="{}", strict=True
+    )
 
 
 def timeout_sent_to_node(

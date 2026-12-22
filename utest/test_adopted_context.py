@@ -8,17 +8,20 @@ import pytest
 
 from Browser import Browser
 from Browser.base.cache import ContextCache
+from Browser.generated.playwright_pb2 import Response
 from Browser.utils.data_types import TracingGroupMode
 
 
 class FakePlaywright:
     def __init__(self):
         self.stub = MagicMock()
-        self.stub.NewContext.return_value = MagicMock(contextOptions="{}")
-        self.stub.NewPersistentContext.return_value = MagicMock(
-            contextOptions="{}", video="{}"
+        self.stub.NewContext.return_value = Response.NewContextResponse(
+            contextOptions="{}"
         )
-        self.stub.GetBrowserCatalog.return_value = MagicMock(json="[]")
+        self.stub.NewPersistentContext.return_value = (
+            Response.NewPersistentContextResponse(contextOptions="{}", video="{}")
+        )
+        self.stub.GetBrowserCatalog.return_value = Response.Json(json="[]")
 
     @contextmanager
     def grpc_channel(self):
@@ -339,7 +342,7 @@ def test_new_persistent_context_sends_action_annotations(browser: Browser):
 
 def persistent_context_with_video(browser: Browser) -> MagicMock:
     stub = browser._playwright.stub
-    stub.NewPersistentContext.return_value = MagicMock(
+    stub.NewPersistentContext.return_value = Response.NewPersistentContextResponse(
         id="context=1",
         browserId="browser=1",
         contextOptions="{}",
@@ -433,7 +436,7 @@ def test_adopted_trace_file_matches_what_new_context_sends(browser: Browser):
 def test_new_context_caches_its_video_size(
     browser: Browser, record_video: dict, video_size: dict
 ):
-    browser._playwright.stub.NewContext.return_value = MagicMock(
+    browser._playwright.stub.NewContext.return_value = Response.NewContextResponse(
         id="context=1", contextOptions="{}"
     )
 
@@ -508,7 +511,9 @@ def test_adopted_context_with_video_turned_off_caches_no_video_size(browser: Bro
 
 def test_context_without_video_caches_no_video_size(browser: Browser):
     stub = browser._playwright.stub
-    stub.NewContext.return_value = MagicMock(id="context=1", contextOptions="{}")
+    stub.NewContext.return_value = Response.NewContextResponse(
+        id="context=1", contextOptions="{}"
+    )
     stub.NewPersistentContext.return_value.id = "context=2"
 
     browser.new_context(viewport=VIEWPORT)

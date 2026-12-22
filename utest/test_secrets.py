@@ -1,7 +1,6 @@
 import json
 import os
 import re
-import sys
 from unittest.mock import MagicMock
 
 import pytest
@@ -11,6 +10,7 @@ from robot.utils.error import ErrorDetails
 import Browser
 import Browser.keywords as interaction
 from Browser.base.librarycomponent import LibraryComponent
+from Browser.generated.playwright_pb2 import Response as GrpcResponse
 from Browser.keywords import PlaywrightState
 
 ERROR_MESSAGE = (
@@ -130,26 +130,32 @@ def test_type_secret_reformat_error():
     assert "PWD" not in ErrorDetails(excinfo.value).traceback
 
 
-@pytest.mark.skipif(sys.version_info.minor == 7, reason="Does not work with Python 3.7")
-def test_http_credentials_in_new_context():
-    class Response:
-        contextOptions = json.dumps({"username": "USERNAME", "password": "PWD"})
-        log = "Something here"
-        newBrowser = True
-        id = 123
-
-    ctx = MagicMock()
-    dummy_new_context = MagicMock(return_value=Response())
-    pw = PlaywrightState(ctx)
-    pw._new_context = dummy_new_context
-    pw.resolve_secret = MagicMock(
-        return_value={"username": "USERNAME", "password": "PWD"}
+def test_http_credentials_in_new_context(monkeypatch):
+    monkeypatch.setenv("RFB_TEST_USERNAME", "USERNAME")
+    monkeypatch.setenv("RFB_TEST_PWD", "PWD")
+    new_context = MagicMock(
+        return_value=GrpcResponse.NewContextResponse(
+            id="context=1",
+            log="Something here",
+            contextOptions=json.dumps(
+                {"httpCredentials": {"username": "USERNAME", "password": "PWD"}}
+            ),
+            newBrowser=True,
+        )
     )
-    pw.new_context(httpCredentials={"username": "$username", "password": "$pwd"})
-    name, args, kwargs = dummy_new_context.mock_calls[0]
-    result_raw_options = json.loads(args[0])
-    assert result_raw_options["httpCredentials"]["username"] == "USERNAME"
-    assert result_raw_options["httpCredentials"]["password"] == "PWD"
+    pw = PlaywrightState(MagicMock())
+    pw._new_context = new_context  # type: ignore[method-assign]
+
+    context_id = pw.new_context(
+        httpCredentials={"username": "%RFB_TEST_USERNAME", "password": "%RFB_TEST_PWD"}
+    )
+
+    assert context_id == "context=1"
+    sent_options = json.loads(new_context.call_args.args[0])
+    assert sent_options["httpCredentials"] == {
+        "username": "USERNAME",
+        "password": "PWD",
+    }
 
 
 def test_creds_from_python(browser):

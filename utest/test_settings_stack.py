@@ -31,10 +31,16 @@ def test_start_inherits_current_value():
 
 
 def test_start_multiple_frames_last_wins():
-    stack = SettingsStack("global", _make_ctx())
-    stack.start("suite-1", Scope.Suite)
-    stack.start("test-1", Scope.Test)
-    assert stack.get() == "global"
+    ctx = _make_ctx(
+        suite_ids={"s1": None}, is_test_case_running=True, current_test_id="t1"
+    )
+    stack = SettingsStack("global", ctx)
+    stack.start("s1", Scope.Suite)
+    stack.set("suite", Scope.Suite)
+    stack.start("t1", Scope.Test)
+    assert stack.get() == "suite"
+    stack.set("test", Scope.Test)
+    assert stack.get() == "test"
 
 
 def test_end_removes_frame_and_returns_to_parent():
@@ -47,12 +53,18 @@ def test_end_removes_frame_and_returns_to_parent():
 
 def test_end_calls_setter_when_value_changed():
     setter = MagicMock()
-    stack = SettingsStack("global", _make_ctx(), setter_function=setter)
-    stack.start("suite-1", Scope.Suite)
-    stack._stack["suite-1"].setting = "suite-value"
-    stack.start("test-1", Scope.Test)
-    stack.end("test-1")
+    ctx = _make_ctx(
+        suite_ids={"s1": None}, is_test_case_running=True, current_test_id="t1"
+    )
+    stack = SettingsStack("global", ctx, setter_function=setter)
+    stack.start("s1", Scope.Suite)
+    stack.set("suite-value", Scope.Suite)
+    stack.start("t1", Scope.Test)
+    stack.set("test-value", Scope.Test)
+    setter.reset_mock()
+    stack.end("t1")
     setter.assert_called_once_with("suite-value")
+    assert stack.get() == "suite-value"
 
 
 def test_end_calls_setter_when_scope_type_changes_even_if_value_same():
@@ -65,11 +77,16 @@ def test_end_calls_setter_when_scope_type_changes_even_if_value_same():
 
 
 def test_end_does_not_call_setter_when_no_setter_function():
-    stack = SettingsStack("global", _make_ctx(), setter_function=None)
-    stack.start("suite-1", Scope.Suite)
-    stack._stack["suite-1"].setting = "suite-value"
-    stack.start("test-1", Scope.Test)
-    stack.end("test-1")  # no setter_function — should not raise
+    ctx = _make_ctx(
+        suite_ids={"s1": None}, is_test_case_running=True, current_test_id="t1"
+    )
+    stack = SettingsStack("global", ctx, setter_function=None)
+    stack.start("s1", Scope.Suite)
+    stack.set("suite-value", Scope.Suite)
+    stack.start("t1", Scope.Test)
+    stack.set("test-value", Scope.Test)
+    stack.end("t1")
+    assert stack.get() == "suite-value"
 
 
 def test_end_unknown_id_is_noop():
@@ -127,19 +144,25 @@ def test_set_suite_pops_test_frame_first():
     stack = SettingsStack("global", ctx)
     stack.start("s1", Scope.Suite)
     stack.start("t1", Scope.Test)
-    assert stack._last_setting.typ == Scope.Test
     stack.set("suite-val", Scope.Suite)
-    assert stack._last_setting.typ == Scope.Suite
+    assert stack.get() == "suite-val"
+    stack.end("t1")
     assert stack.get() == "suite-val"
 
 
 def test_set_none_scope_treated_as_suite():
-    ctx = _make_ctx(suite_ids={"s1": None})
+    ctx = _make_ctx(
+        suite_ids={"s1": None}, is_test_case_running=True, current_test_id="t1"
+    )
     stack = SettingsStack("global", ctx)
     stack.start("s1", Scope.Suite)
+    stack.start("t1", Scope.Test)
     stack.set("suite-via-none", scope=None)
     assert stack.get() == "suite-via-none"
-    assert stack._last_setting.typ == Scope.Suite
+    stack.end("t1")
+    assert stack.get() == "suite-via-none"
+    stack.end("s1")
+    assert stack.get() == "global"
 
 
 def test_set_test_inserts_test_frame():
@@ -151,7 +174,8 @@ def test_set_test_inserts_test_frame():
     stack.start("t1", Scope.Test)
     stack.set("test-val", Scope.Test)
     assert stack.get() == "test-val"
-    assert stack._last_setting.typ == Scope.Test
+    stack.end("t1")
+    assert stack.get() == "global"
 
 
 def test_set_test_raises_when_not_in_test():
@@ -175,7 +199,9 @@ def test_get_returns_innermost_value():
     )
     stack = SettingsStack("global", ctx)
     stack.start("s1", Scope.Suite)
-    stack._stack["s1"].setting = "suite"
+    stack.set("suite", Scope.Suite)
     stack.start("t1", Scope.Test)
-    stack._stack["t1"].setting = "test"
+    stack.set("test", Scope.Test)
     assert stack.get() == "test"
+    stack.end("t1")
+    assert stack.get() == "suite"
