@@ -1925,14 +1925,14 @@ wheels = [
 
 [[package]]
 name = "robotframework-pabot"
-version = "5.2.2"
+version = "5.3.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "robotframework" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/d6/16/285f1737483a93f7ab38456e97bd34d101a4a9713ba01050fecf51096bef/robotframework_pabot-5.2.2.tar.gz", hash = "sha256:497c3d72551c76eda21029df6a28c6b2ed227e63c4a8510e1c6a0690b9e2be91", size = 106974, upload-time = "2026-02-18T21:04:22.827Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/75/56/92a086979614e41a86cce7c9ea6d080164683f42957708bc484b24003ed0/robotframework_pabot-5.3.0.tar.gz", hash = "sha256:4e75d3da8c4d2a364c75cad70aff65cbafae022a48aecc9dcde270450942ff07", size = 117624, upload-time = "2026-12-18T21:32:20.257Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f5/15/f5da87828441f53f5126dda3dd1fdf1fd73b8f5fdf490659b56dd2dc3a80/robotframework_pabot-5.2.2-py3-none-any.whl", hash = "sha256:e7b95d031e9f04b77312b04a1fd835b9791f022b3436b63b507a720bfec05bb4", size = 71801, upload-time = "2026-02-18T21:04:21.313Z" },
+    { url = "https://files.pythonhosted.org/packages/18/ca/7c488496db929754dd78a264c3cf6908c6a19b3ea4da7b722a834ae18ef6/robotframework_pabot-5.3.0-py3-none-any.whl", hash = "sha256:e4f0f300e4c91e3c6376ff094a3a07f6ec01758093f9e32315a5b04392788032", size = 76249, upload-time = "2026-12-18T21:32:19.006Z" },
 ]
 
 [[package]]
