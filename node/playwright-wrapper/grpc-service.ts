@@ -449,27 +449,62 @@ export class PlaywrightServer {
 
     private async streamMessages<T, S>(
         call: ServerWritableStream<T, pb.Response_Json>,
-        capture: (request: T, target: S, send: (message: pb.Response_Json) => void) => Promise<pb.Response_Json[]>,
+        capture: (
+            request: T,
+            target: S,
+            send: (message: pb.Response_Json) => void,
+            signal: AbortSignal,
+        ) => Promise<pb.Response_Json[]>,
         target: () => S,
     ): Promise<void> {
+        const controller = new AbortController();
+        const onCancelled = AsyncResource.bind(() => controller.abort());
+        if (call.cancelled) {
+            controller.abort();
+        } else {
+            call.on('cancelled', onCancelled);
+        }
         try {
             const request = call.request;
             if (request === null) throw Error('No request');
+            if (controller.signal.aborted) {
+                logger.info({ event_kind: 'grpc', action: capture.name, status: 'cancelled' });
+                return;
+            }
             logger.info({ event_kind: 'grpc', action: capture.name, status: 'started' });
-            const results = await capture(request, target(), (message) => {
-                if (message.log) logger.info(`Sending ${message.log}`);
-                call.write(message);
-            });
+            const results = await capture(
+                request,
+                target(),
+                (message) => {
+                    if (controller.signal.aborted) return;
+                    if (message.log) logger.info(`Sending ${message.log}`);
+                    call.write(message);
+                },
+                controller.signal,
+            );
+            if (controller.signal.aborted) {
+                logger.info({ event_kind: 'grpc', action: capture.name, status: 'cancelled' });
+                return;
+            }
             logger.info({ event_kind: 'grpc', action: capture.name, status: 'succeeded' });
             for (const result of results) {
+                if (controller.signal.aborted) return;
                 if (result.log) logger.info(`Sending ${result.log}`);
                 call.write(result);
             }
         } catch (e) {
+            if (controller.signal.aborted) {
+                logger.info({ event_kind: 'grpc', action: capture.name, status: 'cancelled' });
+                return;
+            }
             logger.info({ event_kind: 'grpc', action: capture.name, status: 'failed' });
             call.emit('error', errorResponse(e));
+        } finally {
+            call.off?.('cancelled', onCancelled);
+            if (!call.cancelled) {
+                call.end();
+            }
         }
-        call.end();
     }
 
     waitForNavigation = this.wrappingPage(network.waitForNavigation);

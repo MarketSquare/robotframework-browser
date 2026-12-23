@@ -31,6 +31,7 @@ import {
     jsonResponse,
     parseRegExpOrKeepStringOrThrow,
 } from './response-util';
+import { awaitWithSignal, RpcCancelledError } from './rpc-cancellation';
 
 type PageMultipartField =
     { name: string; value: string } | { name: string; fileName?: string; mimeType?: string; buffer: Uint8Array };
@@ -446,6 +447,7 @@ export async function waitForDownload(
     request: pb.Request_DownloadOptions,
     { state, page }: { state: PlaywrightState; page: Page },
     send: (message: pb.Response_Json) => void,
+    signal?: AbortSignal,
 ): Promise<pb.Response_Json[]> {
     const download = await _waitForDownload(
         page,
@@ -454,6 +456,7 @@ export async function waitForDownload(
         request.downloadTimeout,
         request.waitForFinish,
         () => send(jsonResponse('', 'Listening for download')),
+        signal,
     );
     return [download];
 }
@@ -465,11 +468,14 @@ export async function _waitForDownload(
     downloadTimeout: number,
     waitForFinished: boolean,
     onListening?: () => void,
+    signal?: AbortSignal,
 ): Promise<pb.Response_Json> {
+    if (signal?.aborted) throw new RpcCancelledError();
     const downloadWaitStartedAt = performance.now();
     const downloadEvent = page.waitForEvent('download', { timeout: downloadTimeout || undefined });
     onListening?.();
-    const downloadObject = await downloadEvent;
+    const downloadObject = await awaitWithSignal(downloadEvent, signal);
+    if (signal?.aborted) throw new RpcCancelledError();
 
     // @ts-ignore
     const downloadsPath = state.activeBrowser.browser?._options?.downloadsPath;
