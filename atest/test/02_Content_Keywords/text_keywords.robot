@@ -69,12 +69,16 @@ Fill Secret Direct Value
         Type Secret    css=input#username_field    Direct Value 1    10 ms    True
     EXCEPT    ValueError: Direct assignment of values or variables as 'secret' is not allowed. Use special variable syntax ($var instead of \${var}) to prevent variable values from being spoiled.
         Log    correct error
+    ELSE
+        Fail    Type Secret did not fail.
     END
     Get Text    css=input#username_field    ==    ${EMPTY}
     TRY
         Fill Secret    css=input#password_field    Direct Value 2
     EXCEPT    ValueError: Direct assignment of values or variables as 'secret' is not allowed. Use special variable syntax ($var instead of \${var}) to prevent variable values from being spoiled.
         Log    correct error
+    ELSE
+        Fail    Fill Secret did not fail.
     END
     Get Text    css=input#password_field    ==    ${EMPTY}
 
@@ -110,6 +114,8 @@ Fill Secret Robot-env-var
         Type Secret    css=input#username_field    %{ENV_VAR}    %{WAITTIMER}    clear=True
     EXCEPT    ValueError: Direct assignment of values or variables as 'secret' is not allowed. Use special variable syntax ($var instead of \${var}) to prevent variable values from being spoiled.
         Log    correct error
+    ELSE
+        Fail    Type Secret did not fail.
     END
     Type Secret    css=input#username_field    %ENV_VAR    %{WAITTIMER}    clear=True
     Get Text    css=input#username_field    ==    password12
@@ -117,6 +123,8 @@ Fill Secret Robot-env-var
         Fill Secret    css=input#password_field    %{ENV_VAR}
     EXCEPT    ValueError: Direct assignment of values or variables as 'secret' is not allowed. Use special variable syntax ($var instead of \${var}) to prevent variable values from being spoiled.
         Log    correct error
+    ELSE
+        Fail    Fill Secret did not fail.
     END
     Fill Secret    css=input#password_field    %ENV_VAR
     Get Text    css=input#password_field    ==    password12
@@ -127,11 +135,15 @@ Fill Secret Robot-env-var Mixed
         Type Secret    css=input#username_field    %{ENV_VAR}XXX
     EXCEPT    ValueError: Direct assignment of values or variables as 'secret' is not allowed. Use special variable syntax ($var instead of \${var}) to prevent variable values from being spoiled.
         Log    correct error
+    ELSE
+        Fail    Type Secret did not fail.
     END
     TRY
         Fill Secret    css=input#password_field    %{ENV_VAR}XXX
     EXCEPT    ValueError: Direct assignment of values or variables as 'secret' is not allowed. Use special variable syntax ($var instead of \${var}) to prevent variable values from being spoiled.
         Log    correct error
+    ELSE
+        Fail    Fill Secret did not fail.
     END
 
 Fill Secret Robot-env-var Mixed2
@@ -140,12 +152,16 @@ Fill Secret Robot-env-var Mixed2
         Type Secret    css=input#username_field    XXX%{ENV_VAR}XXX
     EXCEPT    ValueError: Direct assignment of values or variables as 'secret' is not allowed. Use special variable syntax ($var instead of \${var}) to prevent variable values from being spoiled.
         Log    correct error
+    ELSE
+        Fail    Type Secret did not fail.
     END
     Get Text    css=input#username_field    ==    ${EMPTY}
     TRY
         Fill Secret    css=input#password_field    XXX%{ENV_VAR}XXX
     EXCEPT    ValueError: Direct assignment of values or variables as 'secret' is not allowed. Use special variable syntax ($var instead of \${var}) to prevent variable values from being spoiled.
         Log    correct error
+    ELSE
+        Fail    Fill Secret did not fail.
     END
     Get Text    css=input#password_field    ==    ${EMPTY}
 
@@ -166,11 +182,15 @@ Fill Secret Robot Var
         Type Secret    css=input#username_field    ${var}
     EXCEPT    ValueError: Direct assignment of values or variables as 'secret' is not allowed. Use special variable syntax ($var instead of \${var}) to prevent variable values from being spoiled.
         Log    correct error
+    ELSE
+        Fail    Type Secret did not fail.
     END
     TRY
         Fill Secret    css=input#password_field    ${var}
     EXCEPT    ValueError: Direct assignment of values or variables as 'secret' is not allowed. Use special variable syntax ($var instead of \${var}) to prevent variable values from being spoiled.
         Log    correct error
+    ELSE
+        Fail    Fill Secret did not fail.
     END
 
 Fill Secret Robot Var Mixed
@@ -179,11 +199,15 @@ Fill Secret Robot Var Mixed
         Type Secret    css=input#username_field    ${var}XXX
     EXCEPT    ValueError: Direct assignment of values or variables as 'secret' is not allowed. Use special variable syntax ($var instead of \${var}) to prevent variable values from being spoiled.
         Log    correct error
+    ELSE
+        Fail    Type Secret did not fail.
     END
     TRY
         Fill Secret    css=input#password_field    ${var}XXX
     EXCEPT    ValueError: Direct assignment of values or variables as 'secret' is not allowed. Use special variable syntax ($var instead of \${var}) to prevent variable values from being spoiled.
         Log    correct error
+    ELSE
+        Fail    Fill Secret did not fail.
     END
 
 Fill Secret Robot Var Mixed2
@@ -192,26 +216,24 @@ Fill Secret Robot Var Mixed2
         Type Secret    css=input#username_field    xxx${var}XXX
     EXCEPT    ValueError: Direct assignment of values or variables as 'secret' is not allowed. Use special variable syntax ($var instead of \${var}) to prevent variable values from being spoiled.
         Log    correct error
+    ELSE
+        Fail    Type Secret did not fail.
     END
     TRY
         Fill Secret    css=input#password_field    xxx${var}XXX
     EXCEPT    ValueError: Direct assignment of values or variables as 'secret' is not allowed. Use special variable syntax ($var instead of \${var}) to prevent variable values from being spoiled.
         Log    correct error
+    ELSE
+        Fail    Fill Secret did not fail.
     END
 
 Fill Secret Placeholder In Robot Var
     VAR    ${global} =    password666    scope=GLOBAL
     VAR    ${var} =    $global
-    TRY
-        Type Secret    css=input#username_field    ${var}
-    EXCEPT    ValueError: Direct assignment of values or variables as 'secret' is not allowed. Use special variable syntax ($var instead of \${var}) to prevent variable values from being spoiled.
-        Log    correct error
-    END
-    TRY
-        Fill Secret    css=input#password_field    ${var}
-    EXCEPT    ValueError: Direct assignment of values or variables as 'secret' is not allowed. Use special variable syntax ($var instead of \${var}) to prevent variable values from being spoiled.
-        Log    correct error
-    END
+    Type Secret    css=input#username_field    ${var}
+    Get Text    css=input#username_field    ==    password666
+    Fill Secret    css=input#password_field    ${var}
+    Get Text    css=input#password_field    ==    password666
 
 Fill Secret Env Placeholder In Robot Var
     Set Environment Variable    pwd_TWO    ENV_password123
@@ -226,12 +248,16 @@ Fill Secret With Direct $Value Not Resolvable
         Type Secret    css=input#username_field    $Direct Value
     EXCEPT    ValueError: Direct assignment of values or variables as 'secret' is not allowed. Use special variable syntax ($var instead of \${var}) to prevent variable values from being spoiled.
         Log    correct error
+    ELSE
+        Fail    Type Secret did not fail.
     END
     Get Text    css=input#username_field    ==    ${EMPTY}
     TRY
         Fill Secret    css=input#password_field    $Direct Value
     EXCEPT    ValueError: Direct assignment of values or variables as 'secret' is not allowed. Use special variable syntax ($var instead of \${var}) to prevent variable values from being spoiled.
         Log    correct error
+    ELSE
+        Fail    Fill Secret did not fail.
     END
     Get Text    css=input#password_field    ==    ${EMPTY}
 

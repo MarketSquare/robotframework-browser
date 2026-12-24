@@ -18,6 +18,8 @@ New Context Mask For HttpCredentials When Defined
         New Context    httpCredentials={'username': 'name', 'password': 'pwd'}
     EXCEPT    ValueError: Direct assignment of values or variables as 'httpCredentials' is not allowed. Use special variable syntax ($var instead of \${var}) to prevent variable values from being spoiled.
         Log    Correct Error Message
+    ELSE
+        Fail    New Context did not fail.
     END
 
 New Context HttpCredentials Resolved

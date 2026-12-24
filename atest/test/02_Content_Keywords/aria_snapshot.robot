@@ -27,6 +27,8 @@ Aria Snapshot Strict Mode
         Get Aria Snapshot    //input
     EXCEPT    *strict mode violation*    type=glob
         Log    Caught expected PlaywrightError in strict mode.
+    ELSE
+        Fail    Get Aria Snapshot did not fail.
     END
     Set Strict Mode    False    scope=Test
     Get Aria Snapshot    //input    yaml    ==    - textbox "User Name:"
@@ -36,6 +38,8 @@ Aria Snapshot Non-existing Element
         Get Aria Snapshot    id=non_existing_element
     EXCEPT    *locator.ariaSnapshot: Timeout*    type=glob
         Log    Caught expected PlaywrightError for non-existing element.
+    ELSE
+        Fail    Get Aria Snapshot did not fail.
     END
 
 Aria Snapshot Depth

@@ -20,6 +20,8 @@ Wait For Page Load States Networkidle
         Wait For Load State    state=networkidle    timeout=0.02s
     EXCEPT    AS    ${error}
         Should Start With    ${error}    TimeoutError: page.waitForLoadState:
+    ELSE
+        Fail    Wait For Load State did not fail.
     END
 
 Wait For Page Load States Domcontentloaded

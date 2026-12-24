@@ -117,6 +117,8 @@ Get Element By Role In Frame
         Get Element By Role    textbox    name=right >>> name=searchbutton
     EXCEPT    TimeoutError:*    type=GLOB
         Log    Correct error.
+    ELSE
+        Fail    Get Element By Role did not fail.
     END
 
 Get Element By - AltText

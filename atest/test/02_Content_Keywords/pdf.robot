@@ -47,6 +47,8 @@ Save PDF With Invalid Margin
         ...    margin={"foo": "10px", "bottom": "other"}
     EXCEPT    *    type=glob    AS    ${err}
         Should Contain    ${err}    page.pdf: Failed to parse parameter value: other
+    ELSE
+        Fail    Save Page As Pdf did not fail.
     END
 
 Save PDF With Emulate Media
@@ -71,6 +73,8 @@ Save PDF With Firefox Should Not Work
         Save Page As Pdf    welcome7.pdf
     EXCEPT    Error: page.pdf*    type=GLOB
         No Operation
+    ELSE
+        Fail    Save Page As Pdf did not fail.
     END
     [Teardown]    Close Browser    CURRENT
 

@@ -26,6 +26,8 @@ Type Secret And Fails With Curly Brackets
         Type Secret    notHere    ${secret}
     EXCEPT    *    type=GLOB    AS    ${error}
         Should Contain    ${error}    notHere
+    ELSE
+        Fail    Type Secret did not fail.
     END
 
 Fill Secret And Fails With Curly Brackets
@@ -35,6 +37,8 @@ Fill Secret And Fails With Curly Brackets
         Fill Secret    notHere    ${secret}
     EXCEPT    *    type=GLOB    AS    ${error}
         Should Contain    ${error}    notHere
+    ELSE
+        Fail    Fill Secret did not fail.
     END
 
 Type Secret And Fails Without Curly Brackets
@@ -44,6 +48,8 @@ Type Secret And Fails Without Curly Brackets
         Type Secret    notHere    $secret
     EXCEPT    *    type=GLOB    AS    ${error}
         Should Contain    ${error}    notHere
+    ELSE
+        Fail    Type Secret did not fail.
     END
 
 Fill Secret And Fails Without Curly Brackets
@@ -53,6 +59,8 @@ Fill Secret And Fails Without Curly Brackets
         Fill Secret    notHere    $secret
     EXCEPT    *    type=GLOB    AS    ${error}
         Should Contain    ${error}    notHere
+    ELSE
+        Fail    Fill Secret did not fail.
     END
 
 New Context With Secret As Literal In httpCredentials Is Not Supported
@@ -62,6 +70,8 @@ New Context With Secret As Literal In httpCredentials Is Not Supported
     EXCEPT    ValueError:*    type=GLOB    AS    ${error}
         Log    Correct error ${error} was raised
         Should Contain    ${error}    httpCredentials
+    ELSE
+        Fail    New Context did not fail.
     END
 
 New Context With Secret As Dict In httpCredentialsIs Supported

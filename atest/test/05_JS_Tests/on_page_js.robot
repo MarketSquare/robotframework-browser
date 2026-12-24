@@ -185,28 +185,26 @@ Highlight Element With Element Selector
 
 Disable Highlight With Empty Selector On Playwright Mode
     New Page    ${LOGIN_URL}
+    ${without_highlight} =    Take Screenshot
     Highlight Elements    input    duration=0    mode=playwright
-    ${screenshot1} =    Take Screenshot
+    ${with_highlight} =    Take Screenshot
+    Run Keyword And Expect Error    ValueError: Box*has difference of*
+    ...    Compare Images    ${without_highlight}    ${with_highlight}    error_threshold=1000
     Highlight Elements    ${EMPTY}    duration=0    mode=playwright
-    ${screenshot2} =    Take Screenshot
-    TRY
-        Compare Images    ${screenshot1}    ${screenshot2}    error_threshold=1000
-    EXCEPT    ValueError: Box*has difference of*    type=glob    AS    ${error}
-        Log    Highlight did disappear, error was: ${error}
-    END
+    ${highlight_disabled} =    Take Screenshot
+    Compare Images    ${without_highlight}    ${highlight_disabled}    error_threshold=1000
 
 Disable Multiple Highlight With Empty Selector On Playwright Mode
     New Page    ${LOGIN_URL}
+    ${without_highlight} =    Take Screenshot
     Highlight Elements    input    duration=0    mode=playwright
     Highlight Elements    button    duration=0    mode=playwright
-    ${screenshot1} =    Take Screenshot
+    ${with_highlight} =    Take Screenshot
+    Run Keyword And Expect Error    ValueError: Box*has difference of*
+    ...    Compare Images    ${without_highlight}    ${with_highlight}    error_threshold=1000
     Highlight Elements    ${EMPTY}    duration=0    mode=playwright
-    ${screenshot2} =    Take Screenshot
-    TRY
-        Compare Images    ${screenshot1}    ${screenshot2}    error_threshold=1000
-    EXCEPT    ValueError: Box*has difference of*    type=glob    AS    ${error}
-        Log    Highlight did disappear, error was: ${error}
-    END
+    ${highlight_disabled} =    Take Screenshot
+    Compare Images    ${without_highlight}    ${highlight_disabled}    error_threshold=1000
 
 Highlight Should Disappear After Timeout On Playwright Mode
     New Page    ${LOGIN_URL}
@@ -218,6 +216,7 @@ Highlight Should Disappear After Timeout On Playwright Mode
 
 Disposing Highlights After Closing Page Should Work On Playwright Mode
     New Page    ${LOGIN_URL}
+    ${screenshot0} =    Take Screenshot
     Highlight Elements    input    duration=0    mode=playwright
     ${screenshot1} =    Take Screenshot
     Close Page
@@ -227,8 +226,6 @@ Disposing Highlights After Closing Page Should Work On Playwright Mode
     Compare Images    ${screenshot1}    ${screenshot2}    error_threshold=1000
     Highlight Elements    ${EMPTY}    duration=0    mode=playwright
     ${screenshot3} =    Take Screenshot
-    TRY
-        Compare Images    ${screenshot2}    ${screenshot3}    error_threshold=1000
-    EXCEPT    ValueError: Box*has difference of*    type=glob    AS    ${error}
-        Log    Highlight did disappear, error was: ${error}
-    END
+    Run Keyword And Expect Error    ValueError: Box*has difference of*
+    ...    Compare Images    ${screenshot2}    ${screenshot3}    error_threshold=1000
+    Compare Images    ${screenshot0}    ${screenshot3}    error_threshold=1000

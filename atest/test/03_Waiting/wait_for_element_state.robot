@@ -153,6 +153,8 @@ Wait For Elements State Fails On Too Short Timeout
         Wait For Elements State    \#victim    unchecked    300ms
     EXCEPT    TimeoutError: page.waitForFunction: Timeout 300ms exceeded*    type=GLOB    AS    ${error}
         Log    ${error}
+    ELSE
+        Fail    Wait For Elements State did not fail.
     END
 
 Wait For Elements State Fails On Too Short Global Timeout
