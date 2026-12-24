@@ -19,6 +19,8 @@ If Overlay Not Set Click Should Fail
         Click    id=CreateOverlayButton
     EXCEPT    TimeoutError: locator.click: Timeout 500ms exceeded*    type=GLOB    AS    ${error}
         Log    All OK with error ${error}
+    ELSE
+        Fail    Click did not fail.
     END
 
 Overlay Should Be Closed Automatically On Page Where It Is Given
@@ -34,6 +36,8 @@ Overlay Should Be Closed Automatically On Page Where It Is Given
         Click    id=CreateOverlayButton
     EXCEPT    TimeoutError: locator.click: Timeout 500ms exceeded*    type=GLOB    AS    ${error}
         Log    All OK with error ${error}
+    ELSE
+        Fail    Click did not fail.
     END
 
 Removing Locator Handler Should Not Fail If It Does Not Exist
@@ -50,6 +54,8 @@ Removing Locator Handler Should Leave Overlay Open
         Click    id=CreateOverlayButton
     EXCEPT    TimeoutError: locator.click: Timeout 500ms exceeded*    type=GLOB    AS    ${error}
         Log    All OK with error ${error}
+    ELSE
+        Fail    Click did not fail.
     END
 
 Adding Same Locator Handler Should Work
@@ -66,6 +72,8 @@ Adding Same Locator Handler Should Work
         Click    id=CreateOverlayButton
     EXCEPT    TimeoutError: locator.click: Timeout 500ms exceeded*    type=GLOB    AS    ${error}
         Log    All OK with error ${error}
+    ELSE
+        Fail    Click did not fail.
     END
 
 Adding Locator Handler With All Args Should Work
@@ -84,6 +92,8 @@ Adding Locator Handler With All Args Should Work
         Click    id=CreateOverlayButton    # Overlay should not be closed because times=1
     EXCEPT    TimeoutError: locator.click: Timeout 500ms exceeded*    type=GLOB    AS    ${error}
         Log    All OK with error ${error}
+    ELSE
+        Fail    Click did not fail.
     END
 
 Add Custom Locator Handler For Click
@@ -179,6 +189,8 @@ Adding Custom Locator Handler Fill Without Value Shuld Fail
         ...    [${handler_spec_fill}]
     EXCEPT    ValueError: Value must be defined for fill action    AS    ${error}
         Log    All OK with error ${error}
+    ELSE
+        Fail    Add Locator Handler Custom did not fail.
     END
 
 Add Custom Locator Handler Which Is Not Fill But Constains Value Should Fail
@@ -196,6 +208,8 @@ Add Custom Locator Handler Which Is Not Fill But Constains Value Should Fail
         ...    [${handler_spec_click}]
     EXCEPT    ValueError: Value must not be defined for action other than fill    AS    ${error}
         Log    All OK with error ${error}
+    ELSE
+        Fail    Add Locator Handler Custom did not fail.
     END
 
 Adding Custom Locator Handler Without Action Should Fail
@@ -212,6 +226,8 @@ Adding Custom Locator Handler Without Action Should Fail
         ...    [${handler_spec_click}]
     EXCEPT    ValueError: Action must be defined in the handler specification*    type=GLOB    AS    ${error}
         Log    All OK with error ${error}
+    ELSE
+        Fail    Add Locator Handler Custom did not fail.
     END
 
 Adding Custom Locator Handler Without Selector Should Fail
@@ -227,6 +243,8 @@ Adding Custom Locator Handler Without Selector Should Fail
         ...    [${handler_spec_click}]
     EXCEPT    ValueError: Selector must be defined in the handler specification*    type=GLOB    AS    ${error}
         Log    All OK with error ${error}
+    ELSE
+        Fail    Add Locator Handler Custom did not fail.
     END
 
 Adding Custom Locator Handler Wiht Invalid Action Should Fail
@@ -243,4 +261,6 @@ Adding Custom Locator Handler Wiht Invalid Action Should Fail
         ...    [${handler_spec_click}]
     EXCEPT    ValueError: Action was INVALID, it must be one of the following: click, fill, check, uncheck    AS    ${error}
         Log    All OK with error ${error}
+    ELSE
+        Fail    Add Locator Handler Custom did not fail.
     END

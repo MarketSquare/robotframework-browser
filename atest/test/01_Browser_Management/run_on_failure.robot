@@ -99,6 +99,8 @@ Register Keyword With Wrong Arguments
         ...    True
     EXCEPT    Keyword 'Take Screenshot' expected 0 to 2 non-named arguments, got 3.    AS    ${error}
         Log    ${error}
+    ELSE
+        Fail    Register Keyword To Run On Failure did not fail.
     END
 
 Register User Keyword

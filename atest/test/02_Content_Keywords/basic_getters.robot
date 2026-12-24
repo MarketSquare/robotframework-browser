@@ -162,6 +162,8 @@ Get Bounding Box Of Hidden Elements
             Get BoundingBox    ${element}
         EXCEPT    ValueError: Element is not visible and has no bounding box: ${element}
             Log    failed as expected
+        ELSE
+            Fail    Get BoundingBox did not fail.
         END
     END
 

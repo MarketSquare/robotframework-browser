@@ -54,6 +54,8 @@ Click With Element ID
         Click    ${element} >> css=input#login_button
     EXCEPT    TimeoutError: locator.click: Timeout 200ms exceeded*    type=GLOB    AS    ${error}
         Log    ${error}
+    ELSE
+        Fail    Click did not fail.
     END
     Set Browser Timeout    ${Timeout}    scope=Test
     Get Text    text=Login Page

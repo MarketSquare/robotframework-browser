@@ -128,6 +128,8 @@ Trace Group Names Mask Secret Arguments
         Fill Secret    css=input#username    ${SECRET_VALUE}
     EXCEPT    ValueError: Direct assignment of values or variables as 'secret' is not allowed.*    type=glob
         Log    secret was rejected
+    ELSE
+        Fail    Fill Secret did not fail.
     END
     ${trace} =    Stop Tracing    path=masked-secret.zip
     Extract Zip File    zip_file=${trace}    dest=${OUTPUT_DIR}/masked-secret/

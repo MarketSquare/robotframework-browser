@@ -13,6 +13,8 @@ Failing With Screenshot 1
         Click    .nonexisting
     EXCEPT    TimeoutError*    type=GLOB    AS    ${error}
         Log    ${error}
+    ELSE
+        Fail    Click did not fail.
     END
 
 Failing With Screenshot 2
@@ -21,6 +23,8 @@ Failing With Screenshot 2
         Click    .nonexisting
     EXCEPT    TimeoutError*    type=GLOB    AS    ${error}
         Log    ${error}
+    ELSE
+        Fail    Click did not fail.
     END
 
 Failing With Screenshot 3
@@ -29,6 +33,8 @@ Failing With Screenshot 3
         Click    .nonexisting
     EXCEPT    TimeoutError*    type=GLOB    AS    ${error}
         Log    ${error}
+    ELSE
+        Fail    Click did not fail.
     END
 
 Failing When Selector Is Not Found When Get Attribute
@@ -37,6 +43,8 @@ Failing When Selector Is Not Found When Get Attribute
         Get Attribute    .nonexisting4    attribute=data-testid
     EXCEPT    TimeoutError*    type=GLOB    AS    ${error}
         Log    ${error}
+    ELSE
+        Fail    Get Attribute did not fail.
     END
 
 Failing When Attribute Is Not Found When Get Attribute
@@ -45,6 +53,8 @@ Failing When Attribute Is Not Found When Get Attribute
         Get Attribute    selector=#current-time    attribute=nonexisting-attribute
     EXCEPT    AttributeError: Attribute 'nonexisting-attribute' not found!    type=GLOB    AS    ${error}
         Log    ${error}
+    ELSE
+        Fail    Get Attribute did not fail.
     END
 
 Check Screenshots

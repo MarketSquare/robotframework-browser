@@ -194,11 +194,15 @@ Get Attribute With Strict
         Get Attribute    //input    id
     EXCEPT    *strict mode violation*//input*resolved to ${INPUT_ELEMENT_COUNT_IN_LOGIN} elements*    type=glob    AS    ${error}
         Log    ${error}
+    ELSE
+        Fail    Get Attribute did not fail.
     END
     TRY
         Get Attribute    //input    id    equal    nothere
     EXCEPT    *strict mode violation*//input*resolved to ${INPUT_ELEMENT_COUNT_IN_LOGIN} elements*    type=glob    AS    ${error}
         Log    ${error}
+    ELSE
+        Fail    Get Attribute did not fail.
     END
     Set Strict Mode    False    scope=Test
     ${id} =    Get Attribute    //input    id

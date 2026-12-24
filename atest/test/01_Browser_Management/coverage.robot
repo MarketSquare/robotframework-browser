@@ -235,6 +235,8 @@ Merge Coverage Reports No Raw Reports
         ...    ${OUTPUT_DIR}/merge_coverage_reports_keyword_2
     EXCEPT    FileNotFoundError: No raw reports found from *    type=GLOB    AS    ${error}
         Log    Caught expected error ${error}
+    ELSE
+        Fail    Merge Coverage Reports did not fail.
     END
 
 Merge Coverage Reports No Config File
@@ -246,6 +248,8 @@ Merge Coverage Reports No Config File
         ...    config=${CURDIR}/not_here.js
     EXCEPT    FileNotFoundError: Configuration file *not_here.js does not exist    type=GLOB    AS    ${error}
         Log    Caught expected error ${error}
+    ELSE
+        Fail    Merge Coverage Reports did not fail.
     END
 
 Merge Coverage Reports Output Dir Does Exist
@@ -287,6 +291,8 @@ Merge Coverage Reports Invalid Config File
         ...    config_file=${CURDIR}/coverageConfigInvalid.js
     EXCEPT    SyntaxError: Unexpected token '}'    type=GLOB    AS    ${error}
         Log    Caught expected error ${error}
+    ELSE
+        Fail    Merge Coverage Reports did not fail.
     END
     TRY
         ${combined_folder} =    Merge Coverage Reports
@@ -295,6 +301,8 @@ Merge Coverage Reports Invalid Config File
         ...    config_file=${CURDIR}/coverageConfigInvalid.txt
     EXCEPT    SyntaxError: Unexpected identifier 'is'    type=GLOB    AS    ${error}
         Log    Caught expected error ${error}
+    ELSE
+        Fail    Merge Coverage Reports did not fail.
     END
 
 Only Stop Coverage

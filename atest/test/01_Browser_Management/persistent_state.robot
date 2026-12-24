@@ -94,6 +94,8 @@ New Persistent Context Cleaned Up After Timeout
     EXCEPT    *Timeout*    type=GLOB
         ${catalog_2} =    Get Browser Catalog
         Should Be Equal    ${catalog_1}    ${catalog_2}
+    ELSE
+        Fail    New Persistent Context did not fail.
     END
     New Browser
     New Page    url=${ERROR_URL}
@@ -106,5 +108,7 @@ New Persistent Context Cleaned Up After Timeout
     EXCEPT    type=GLOB
         ${catalog_4} =    Get Browser Catalog
         Should Be Equal    ${catalog_3}    ${catalog_4}
+    ELSE
+        Fail    New Persistent Context did not fail.
     END
     Get Title    ==    Welcome Page

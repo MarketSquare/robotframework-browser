@@ -129,6 +129,8 @@ Handle Multiple Dialogs With Wrong Number Of Arguments
         Wait For Alerts    ["accept"]    ["foobar", "Am an alert"]    ["Accept", None]    5s
     EXCEPT    ValueError: There was not equal amount of items in actions, prompt_inputs and texts lists. actions: 1, prompt_inputs: 2, texts: 2
         Log    Got expected error, all is good.
+    ELSE
+        Fail    Wait For Alerts did not fail.
     END
 
 Handle Multiple Dialogs With Wrong Texts
@@ -144,6 +146,8 @@ Handle Multiple Dialogs With Wrong Texts
         Wait For    ${promise}
     EXCEPT    Alert index 2 text was: "Second alert!" but it should have been: "This is WRONG"
         Log    Got expected error, all is good.
+    ELSE
+        Fail    Wait For did not fail.
     END
 
 Handle Conform And Prompt With Dismiss Accept

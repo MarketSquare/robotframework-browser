@@ -40,6 +40,8 @@ Timeouting Go To
         Go To    ${WELCOME_URL}
     EXCEPT    TimeoutError: page.goto: Timeout 2ms exceeded*    type=GLOB    AS    ${error}
         Log    ${error}
+    ELSE
+        Fail    Go To did not fail.
     END
     [Teardown]    Close Browser
 
@@ -50,6 +52,8 @@ Timeouting Go To With Custom Timeout
         Go To    ${WELCOME_URL}    3 ms
     EXCEPT    TimeoutError: page.goto: Timeout 3ms exceeded*    type=GLOB    AS    ${error}
         Log    ${error}
+    ELSE
+        Fail    Go To did not fail.
     END
     [Teardown]    Close Context
 

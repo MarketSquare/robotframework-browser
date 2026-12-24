@@ -8,6 +8,8 @@ Tab Button Without hasTouch
         Tap    css=input#login_button
     EXCEPT    *locator.tap*hasTouch context option to enable touch support*    type=GLOB    AS    ${error}
         Log    Corrent error: ${error}
+    ELSE
+        Fail    Tap did not fail.
     END
 
 Tab Button
