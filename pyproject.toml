@@ -87,12 +87,14 @@ dev = [
     "wheel>=0.48.0",
     "robotframework-pabot >= 5.2.2",
     "robotstatuschecker >= 4.1.1",
-    "rellu >= 2.0.2",
+    "rellu >= 3.0.0",
     "approvaltests==21.1.3",
     "pytest-mock==3.17.0",
     "Pillow==13.0.0",
     # Required for injecting google analytics tags on release
     "beautifulsoup4 >= 4.15.0",
+    # Required for creating the client certificates in the acceptance tests
+    "cryptography >= 50.0.2",
     "coverage >= 7.17.0",
     "python-dateutil >= 4.0.0",
     "robotframework-robocop >= 9.1.2",

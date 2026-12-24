@@ -66,7 +66,8 @@ agents with `npx skills@latest add mattpocock/skills`.
 
 ## Issues
 
-Every issue gets a GitHub issue type and a `priority: low|medium|high|critical` label. The release notes are
+Every issue gets a GitHub issue type and a value in the GitHub **Priority** field. The release notes show the priority
+`Urgent` as `critical`. Do not use labels for the priority. The release notes are
 generated with [Rellu](https://github.com/robotframework/rellu) from the issues in the version milestone, and the
 issue type decides what is listed:
 
@@ -76,12 +77,31 @@ issue type decides what is listed:
   work parked for later.
 
 When a discussion changes an issue's scope or a decision in it, update the issue body, as #5109 does with its
-"Scope changed" note. The release notes are written from the body.
+"Scope changed" note. The release notes comment is written from the body.
 
 With GitHub CLI 2.104.0 or newer, `gh issue create --type Bug` sets the issue type, and `--parent <number>` makes
 the new issue a sub-issue. For an existing issue, set the type in the web UI, or with the GraphQL `updateIssue`
 mutation and an id from
 `repository(owner: "MarketSquare", name: "robotframework-browser") { issueTypes(first: 10) { nodes { id name } } }`.
+
+### Release notes comments
+
+When you close an issue that needs an explanation in the release notes, add one comment with the `#releasenotes` marker
+to it. The comment is copied to the release notes, so it must explain the whole change and also thank the contributors.
+Write only one such comment for each issue, and edit it if something changes. Rellu ignores the comments of people who
+are not members or collaborators, so a maintainer writes it.
+
+These issues need the comment:
+* The priority is `Urgent` or `High`.
+* The issue has the `backwards incompatible`, `deprecation` or `acknowledge` label.
+
+If another issue seems to need a comment, its priority is most likely wrong or a label is missing. Fix that first.
+
+How to write the comment:
+* Write in ASD-STE100 Simplified Technical English. 25 words per sentence is a target, not a limit.
+* Use the terms of the `GLOSSARY.md` files, see [`GLOSSARY-MAP.md`](GLOSSARY-MAP.md).
+* Describe only what users see in the public API. Leave internal changes out.
+* When the maintainers decided differently from what the issue body says, follow the decision.
 
 ## Testing
 
@@ -192,23 +212,24 @@ git push
 ```
 
 ### Generate release notes
-Set GitHub user information into shell variables to ease copy-pasting the following command:
+The release notes are generated from the issues in the milestone and their [release notes comments](#release-notes-comments).
+Rellu needs a GitHub token. With GitHub CLI, use the token of your login:
 ```
-export GITHUB_USERNAME=<username>
-export GITHUB_PASSWORD=<password>
+export GITHUB_TOKEN=$(gh auth token)
+```
+Or create a [fine-grained personal access token](https://github.com/settings/personal-access-tokens/new) with
+**MarketSquare** as the resource owner, access to this repository and the **Issues: read** permission. A token owned by
+your own account cannot read the Priority field.
+
+Generate the release notes:
+```
+inv release-notes -w -v $VERSION
 ```
 
-Generate a template for the release notes:
-```
-invoke release-notes -w -v $VERSION -u $GITHUB_USERNAME -p $GITHUB_PASSWORD
-```
-
-Fill the missing details in the generated release notes template. Write a summary for each issue in **Most
-important enhancements** and **Acknowledgements**:
-* Write in ASD-STE100 Simplified Technical English. 25 words per sentence is a target, not a limit.
-* Use the terms of the `GLOSSARY.md` files, see [`GLOSSARY-MAP.md`](GLOSSARY-MAP.md).
-* Describe only what users see in the public API. Leave internal changes out.
-* When the maintainers decided differently from what the issue body says, follow the decision.
+Then finish the generated file:
+* An issue can be in more than one explained section, for example in **Most important enhancements** and in
+**Acknowledgements**. Keep it in the section where it fits best and remove it from the others.
+* Check that every issue in the explained sections has an explanation. If one is missing or wrong, fix the comment on the issue and generate the file again.
 
 Make sure that issues have correct information:
 * All issues should have the issue type and priority set, see [Issues](#issues). Issues with the Task type are
