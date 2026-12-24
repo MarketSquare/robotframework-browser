@@ -1,3 +1,4 @@
+import io
 import json
 import os
 import platform
@@ -34,9 +35,9 @@ RELEASE_NOTES_INTRO = """
 [Browser](https://github.com/MarketSquare/robotframework-browser) is a web testing
 library for [Robot Framework](http://robotframework.org) that utilizes the
 [Playwright](https://github.com/microsoft/playwright) tool internally. Browser
-library {version} is a new release with **UPDATE** enhancements and bug fixes.
-All issues targeted for Browser library {version.milestone} can be found
-from the
+library {version} is a new release with enhancements and bug fixes. The CI of
+Browser library is sponsored by [Namespace](https://namespace.so). All issues
+targeted for Browser library {version.milestone} can be found from the
 [issue tracker](https://github.com/MarketSquare/robotframework-browser/issues?q=state%3Aclosed%20milestone%3A{version.milestone}).
 For first time installation with [pip](https://pip.pypa.io/en/stable/) and
 [BrowserBatteries](https://pypi.org/project/robotframework-browser-batteries/)
@@ -164,21 +165,17 @@ def package_nodejs(c: Context):
 
 
 @task
-def release_notes(c, version=None, username=None, password=None, write=False):
+def release_notes(c, version=None, token=None, write=False):
     """Generates release notes based on issues in the issue tracker.
 
     Args:
-        version:  Generate release notes for this version. If not given,
-                  generated them for the current version.
-        username: GitHub username.
-        password: GitHub password.
-        write:    When set to True, write release notes to a file overwriting
-                  possible existing file. Otherwise just print them to the
-                  terminal.
-    Username and password can also be specified using ``GITHUB_USERNAME`` and
-    ``GITHUB_PASSWORD`` environment variable, respectively. If they aren't
-    specified at all, communication with GitHub is anonymous and typically
-    pretty slow.
+        version: Generate release notes for this version. If not given,
+                 generate them for the current version.
+        token:   GitHub token. If not given, the ``GITHUB_TOKEN`` environment
+                 variable is used. One of them is required.
+        write:   When set to True, write release notes to a file overwriting
+                 possible existing file. Otherwise just print them to the
+                 terminal.
     """
     from rellu import ReleaseNotesGenerator, Version
 
@@ -186,7 +183,6 @@ def release_notes(c, version=None, username=None, password=None, write=False):
     if write and not RELEASE_NOTES_PATH.parent.is_dir():
         RELEASE_NOTES_PATH.parent.mkdir(parents=True)
     version = Version(version, VERSION_PATH, pattern)
-    file = RELEASE_NOTES_PATH if write else sys.stdout
     release_notes_intro = RELEASE_NOTES_INTRO.replace(
         "REPLACE_PW_VERSION", _get_pw_version()
     ).replace("REPLACE_BB_NODE_VERSION", NODE_VERSION)
@@ -195,7 +191,22 @@ def release_notes(c, version=None, username=None, password=None, write=False):
         RELEASE_NOTES_TITLE,
         release_notes_intro,
     )
-    generator.generate(version, username, password, file)
+    output = io.StringIO()
+    generator.generate(version, file=output, token=token)
+    notes = _remove_explain_lines(output.getvalue())
+    if write:
+        path = Path(str(RELEASE_NOTES_PATH).format(version=version))
+        path.write_text(notes, encoding="utf-8")
+        print(path)
+    else:
+        sys.stdout.write(notes)
+
+
+def _remove_explain_lines(notes: str) -> str:
+    """Remove the reminders Rellu adds to the start of each explained section."""
+    return re.sub(
+        r"^\*\*EXPLAIN\*\* or remove these\.\n\n", "", notes, flags=re.MULTILINE
+    )
 
 
 def _get_pw_version() -> str:
