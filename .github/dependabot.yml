@@ -4,6 +4,10 @@ updates:
     directory: "/"
     schedule:
       interval: "daily"
+    ignore:
+      # ts-jest and typescript-eslint do not support TypeScript 7 yet.
+      - dependency-name: "typescript"
+        versions: [">=7"]
     groups:
       eslint:
         patterns:
