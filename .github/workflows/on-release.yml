@@ -45,10 +45,14 @@ jobs:
           BRANCH: gh-pages # The branch the action should deploy to.
           FOLDER: docs # The folder the action should deploy.
 
+  # macos-latest runs on Namespace, as in on-push.yml: GitHub is short of Apple
+  # silicon runners and cancels the jobs it finds none for. matrix.os stays the
+  # GitHub image name, which the step conditions and artifact names use.
+  # macos-15-intel stays on GitHub: Namespace has no Intel macOS machines.
   build_browser_wheels:
     name: Build wheels on ${{ matrix.os }}
     if: ${{ !github.event.release.prerelease }}
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.runner || matrix.os }}
     timeout-minutes: 60
     env:
       # This job only builds wheels, no need to download Playwright browsers.
@@ -62,6 +66,9 @@ jobs:
           - windows-latest
           - macos-15-intel
           - macos-latest
+        include:
+          - os: macos-latest
+            runner: nscloud-macos-sequoia-arm64-6x14
 
     steps:
       - uses: actions/checkout@v7
@@ -132,7 +139,7 @@ jobs:
     needs:
       - build_browser_wheels
     name: Test wheels on ${{ matrix.os }}
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.runner || matrix.os }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -143,6 +150,9 @@ jobs:
           - windows-latest
           - macos-15-intel
           - macos-latest
+        include:
+          - os: macos-latest
+            runner: nscloud-macos-sequoia-arm64-6x14
 
     steps:
       - uses: actions/checkout@v7
@@ -211,9 +221,15 @@ jobs:
         run: |
           xvfb-run --auto-servernum invoke atest-robot --smoke
       - name: Run tests on ${{ matrix.os }} with packed demoapp
-        if : matrix.os == 'windows-latest' || matrix.os == 'macos-latest' || matrix.os == 'macos-15-intel'
+        if : matrix.os == 'windows-latest' || matrix.os == 'macos-latest'
         run: |
           inv atest-robot
+      # GitHub's Intel runner is too slow for the whole suite, see
+      # atest-wheel-intel in on-push.yml.
+      - name: Run install smoke tests on ${{ matrix.os }} with packed demoapp
+        if: matrix.os == 'macos-15-intel'
+        run: |
+          inv atest-robot --include install-smoke
       - uses: actions/upload-artifact@v7
         if: ${{ always() }}
         with:
