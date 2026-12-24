@@ -37,7 +37,7 @@ Timeouting Go To
     New Page    ${LOGIN_URL}
     Set Browser Timeout    2ms    scope=Test
     TRY
-        Go To    ${WELCOME_URL}
+        Go To    ${STALLED_PAGE}
     EXCEPT    TimeoutError: page.goto: Timeout 2ms exceeded*    type=GLOB    AS    ${error}
         Log    ${error}
     ELSE
@@ -49,7 +49,7 @@ Timeouting Go To With Custom Timeout
     [Tags]    slow
     New Page    ${LOGIN_URL}
     TRY
-        Go To    ${WELCOME_URL}    3 ms
+        Go To    ${STALLED_PAGE}    3 ms
     EXCEPT    TimeoutError: page.goto: Timeout 3ms exceeded*    type=GLOB    AS    ${error}
         Log    ${error}
     ELSE
