@@ -247,3 +247,76 @@ def test_upload_fails_when_node_does_not_listen_within_twice_the_browser_timeout
     with pytest.raises(AssertionError, match="file chooser within 600 milliseconds"):
         promises.promise_to_upload_file(__file__)
     assert promises.unresolved_promises == set()
+
+
+class _CancellableStream:
+    def __init__(self):
+        self.cancelled = threading.Event()
+        self.finished = threading.Event()
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        self.cancelled.wait()
+        self.finished.set()
+        raise StopIteration
+
+    def cancel(self):
+        self.cancelled.set()
+        return True
+
+
+def test_cancels_download_rpc_when_node_does_not_listen_in_time(executor):
+    stream = _CancellableStream()
+
+    class _StalledNode:
+        def WaitForDownload(self, request):
+            return stream
+
+    promises = _promises(_StalledNode(), executor)
+
+    with pytest.raises(AssertionError, match="download within 200 milliseconds"):
+        promises.promise_to_wait_for_download(
+            download_timeout=timedelta(milliseconds=100)
+        )
+
+    assert stream.cancelled.wait(5)
+    assert stream.finished.wait(5)
+    assert promises.unresolved_promises == set()
+
+
+def test_cancels_upload_rpc_when_node_does_not_listen_in_time(executor):
+    stream = _CancellableStream()
+
+    class _StalledNode:
+        def UploadFile(self, request):
+            return stream
+
+    promises = _promises(_StalledNode(), executor, browser_timeout_ms=100)
+
+    with pytest.raises(AssertionError, match="file chooser within 200 milliseconds"):
+        promises.promise_to_upload_file(__file__)
+
+    assert stream.cancelled.wait(5)
+    assert stream.finished.wait(5)
+    assert promises.unresolved_promises == set()
+
+
+def test_cancels_rpc_returned_after_timeout_already_fired(executor):
+    stream = _CancellableStream()
+    release_rpc = threading.Event()
+
+    class _LateRpcNode:
+        def UploadFile(self, request):
+            release_rpc.wait()
+            return stream
+
+    promises = _promises(_LateRpcNode(), executor, browser_timeout_ms=100)
+
+    with pytest.raises(AssertionError, match="file chooser within 200 milliseconds"):
+        promises.promise_to_upload_file(__file__)
+
+    release_rpc.set()
+    assert stream.cancelled.wait(5)
+    assert promises.unresolved_promises == set()

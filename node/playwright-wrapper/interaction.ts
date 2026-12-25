@@ -21,6 +21,7 @@ import { exists } from './playwright-invoke';
 import { findLocator, invokeOnKeyboard, invokeOnMouse } from './playwright-invoke';
 import { PlaywrightState } from './playwright-state';
 import { emptyWithLog, jsonResponse, listStringResponse } from './response-util';
+import { awaitWithSignal, RpcCancelledError } from './rpc-cancellation';
 
 export async function selectOption(
     request: pb.Request_SelectElementSelector,
@@ -227,10 +228,13 @@ export async function uploadFile(
     request: pb.Request_FilePath,
     page: Page,
     send: (message: pb.Response_Json) => void,
+    signal?: AbortSignal,
 ): Promise<pb.Response_Json[]> {
+    if (signal?.aborted) throw new RpcCancelledError();
     const fileChooserEvent = page.waitForEvent('filechooser');
     send(jsonResponse('', 'Listening for file chooser'));
-    const fileChooser = await fileChooserEvent;
+    const fileChooser = await awaitWithSignal(fileChooserEvent, signal);
+    if (signal?.aborted) throw new RpcCancelledError();
     await fileChooser.setFiles(request.path);
     return [jsonResponse('', 'Successfully uploaded file')];
 }

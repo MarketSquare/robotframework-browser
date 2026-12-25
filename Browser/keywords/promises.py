@@ -19,7 +19,7 @@ from datetime import timedelta
 from os import PathLike
 from pathlib import Path
 from sys import maxsize
-from threading import Event
+from threading import Event, Lock
 from time import monotonic, sleep
 from typing import Any
 
@@ -30,6 +30,51 @@ from ..base import LibraryComponent
 from ..generated.playwright_pb2 import Request, Response
 from ..utils import DownloadInfo, logger
 from ..utils.data_types import RobotTypeConverter as TypeConverter
+
+
+class _EventWaitCancellation:
+    def __init__(self) -> None:
+        self._lock = Lock()
+        self._cancelled = False
+        self._listening = False
+        self._call: Any = None
+
+    @property
+    def is_cancelled(self) -> bool:
+        with self._lock:
+            return self._cancelled
+
+    def attach(self, call: Any) -> bool:
+        with self._lock:
+            self._call = call
+            if not self._cancelled:
+                return True
+        self._cancel_call(call)
+        return False
+
+    def mark_listening(self, listening: Event) -> bool:
+        with self._lock:
+            if self._cancelled:
+                return False
+            self._listening = True
+            listening.set()
+            return True
+
+    def cancel(self) -> bool:
+        with self._lock:
+            if self._listening:
+                return False
+            self._cancelled = True
+            call = self._call
+        if call is not None:
+            self._cancel_call(call)
+        return True
+
+    @staticmethod
+    def _cancel_call(call: Any) -> None:
+        cancel = getattr(call, "cancel", None)
+        if callable(cancel):
+            cancel()
 
 
 class Promises(LibraryComponent):
@@ -247,12 +292,15 @@ class Promises(LibraryComponent):
         self, event: str, keyword_timeout_ms: float, body: Callable[..., Any], **kwargs
     ) -> Future:
         listening = Event()
-        promise = self._executor.submit(body, listening, **kwargs)
+        cancellation = _EventWaitCancellation()
+        promise = self._executor.submit(body, listening, cancellation, **kwargs)
         self.unresolved_promises.add(promise)
         listen_timeout_ms = 2 * keyword_timeout_ms
         listen_deadline = monotonic() + listen_timeout_ms / 1000
         while not listening.wait(0.01):
             if monotonic() > listen_deadline:
+                if not cancellation.cancel():
+                    break
                 promise.cancel()
                 self.unresolved_promises.discard(promise)
                 raise AssertionError(
@@ -264,14 +312,21 @@ class Promises(LibraryComponent):
     def _event_wait_result(
         self,
         listening: Event,
+        cancellation: _EventWaitCancellation,
         rpc: Callable[[Any], Iterator[Response.Json]],
         ended_early: str,
     ) -> Response.Json:
         try:
+            if cancellation.is_cancelled:
+                raise AssertionError(ended_early)
             with self.playwright.grpc_channel() as stub:
                 messages = rpc(stub)
+                if not cancellation.attach(messages):
+                    raise AssertionError(ended_early)
                 listening_message = next(messages, None)
-                listening.set()
+                if not cancellation.mark_listening(listening):
+                    cancellation.cancel()
+                    raise AssertionError(ended_early)
                 response = next(messages, None)
                 if listening_message is None or response is None:
                     raise AssertionError(ended_early)
@@ -283,12 +338,14 @@ class Promises(LibraryComponent):
     def _wait_for_download(
         self,
         listening: Event,
+        cancellation: _EventWaitCancellation,
         saveAs: str = "",
         wait_for_finish: bool = True,
         download_timeout: int = 0,
     ) -> DownloadInfo:
         response = self._event_wait_result(
             listening,
+            cancellation,
             lambda stub: stub.WaitForDownload(
                 Request().DownloadOptions(
                     path=str(Path(saveAs)) if saveAs else "",
@@ -380,9 +437,12 @@ class Promises(LibraryComponent):
             path=str(p.resolve()),
         )
 
-    def _upload_file(self, listening: Event, path: str) -> str:
+    def _upload_file(
+        self, listening: Event, cancellation: _EventWaitCancellation, path: str
+    ) -> str:
         response = self._event_wait_result(
             listening,
+            cancellation,
             lambda stub: stub.UploadFile(Request().FilePath(path=path)),
             "Waiting for the file chooser ended before a file chooser opened.",
         )
