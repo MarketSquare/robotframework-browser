@@ -51,8 +51,6 @@ Save Storage State To Given Path
     File Should Not Be Empty    ${target}
 
 Storage State Keywords Accept A Relative Path
-    # Node runs in its own working directory, so Python has to resolve the path. It points into
-    # the output directory, because the working directory is not writable in the docker image.
     New Context
     New Page    ${LOGIN_URL}
     Add Cookies For Storage
@@ -138,11 +136,6 @@ Save Storage State Without IndexedDB Omits IndexedDB
     Should Be Equal    ${value}    ${EMPTY}
 
 Set Storage State Clears IndexedDB Without Reloading Any Page
-    # robocop: off=no-documentation
-    [Documentation]    Playwright clears the databases of the context through the storage layer,
-    ...    which does not block on open connections. Only writing IndexedDB back needs a version
-    ...    change, which is why only the origins carrying IndexedDB in the state file have to be
-    ...    reloaded. If this ever starts to block, the selection of pages has to grow.
     New Context
     New Page    ${LOGIN_URL}
     ${state} =    Save Storage State
@@ -159,14 +152,7 @@ Set Storage State Clears IndexedDB Without Reloading Any Page
     Should Be Equal    ${after}    ${EMPTY}
 
 Set Storage State Restores IndexedDB Into The Same Context
-    # robocop: off=no-documentation
-    [Documentation]    Disabled until https://github.com/microsoft/playwright/issues/42258 is fixed.
-    ...    Save Storage State with indexedDB=True leaves an open IndexedDB connection in the
-    ...    page, which blocks the restore, so Set Storage State never finishes here. Enable
-    ...    this test, and remove the timeout from Set Storage State Times Out On IndexedDB
-    ...    Held By An Open Page, once Playwright closes that connection.
-    ...
-    ...    SKIP Blocked by https://github.com/microsoft/playwright/issues/42258
+    [Documentation]    SKIP Blocked by https://github.com/microsoft/playwright/issues/42258
     [Tags]    playwright-42258
     Skip    Blocked by https://github.com/microsoft/playwright/issues/42258
     New Context
@@ -180,8 +166,6 @@ Set Storage State Restores IndexedDB Into The Same Context
     Should Be Equal    ${value}    token-abc
 
 Set Storage State Times Out On A Service Worker Holding IndexedDB
-    # A service worker outlives the pages, so no value of reload_pages frees the connection:
-    # https://github.com/microsoft/playwright/issues/42258
     New Context
     New Page    ${LOGIN_URL}
     Evaluate JavaScript    ${None}    ${HOLD_INDEXED_DB}
@@ -194,7 +178,6 @@ Set Storage State Times Out On A Service Worker Holding IndexedDB
     ...    Set Storage State    ${state}    timeout=3s    reload_pages=all
 
 Set Storage State Reloads The Affected Pages
-    # The open IndexedDB connection blocks the restore until the page navigates away.
     New Context
     New Page    ${LOGIN_URL}
     Evaluate JavaScript    ${None}    ${HOLD_INDEXED_DB}
@@ -227,7 +210,6 @@ Set Storage State Fails Fast With Reload Pages None
     Should Be True    ${end} - ${start} < 5    Fail fast should not wait for the timeout
 
 Set Storage State Leaves Pages Of Other Origins Alone
-    # Only origins with IndexedDB in the state file can block the restore.
     New Context
     New Page    ${LOGIN_URL}
     Evaluate JavaScript    ${None}    ${HOLD_INDEXED_DB}
@@ -244,7 +226,6 @@ Set Storage State Leaves Pages Of Other Origins Alone
     Should Be True    ${still_held}    The page of the other origin was reloaded
 
 Set Storage State Refuses To Run While A Timed Out Restore Is Still Going
-    # The timed out restore keeps running, and touching IndexedDB meanwhile crashes the browser.
     New Context
     New Page    ${LOGIN_URL}
     Evaluate JavaScript    ${None}    ${HOLD_INDEXED_DB}

@@ -6,6 +6,10 @@ Resource     imports.resource
 Test Tags    no-iframe
 
 *** Test Cases ***
+Playwright Is Already Loaded When Jsextension Is Imported
+    ${browser_lib} =    Get Library Instance    Browser
+    Should Be True    isinstance($browser_lib._playwright, Browser.playwright.Playwright)
+
 Plugin Routes Survive Remove All Route Rules
     [Setup]    New Context
     ${path} =    Unique HTTP Path    /api/echo/mock-plugin
@@ -18,11 +22,6 @@ Plugin Routes Survive Remove All Route Rules
     Get Text    id=state    ==    done
     Get Text    id=response-body    ==    plugin
     [Teardown]    Close Context
-
-Test Lazy Playwright Loading
-    # Importing with jsextension loads Playwright at once.
-    ${browser_lib} =    Get Library Instance    Browser
-    Should Be True    isinstance($browser_lib._playwright, Browser.playwright.Playwright)
 
 Promise To Call Custom Js Keyword
     New Page

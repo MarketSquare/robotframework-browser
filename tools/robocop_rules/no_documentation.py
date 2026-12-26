@@ -13,14 +13,14 @@ class NoDocumentationRule(Rule):
     """
     Test case or user keyword with documentation.
 
-    The name explains a test or a user keyword. A detail the name cannot carry goes to a
-    short comment. In a test, [Documentation] may hold robotstatuschecker expectations, and
-    then every line starts with LOG, FAIL, SKIP or PASS.
+    The name and the assertions explain a test or a user keyword. In a test, [Documentation]
+    may hold robotstatuschecker expectations, and then every line starts with LOG, FAIL, SKIP
+    or PASS.
     """
 
     name = "no-documentation"
     rule_id = "BRO01"
-    message = "{kind} '{name}' has [Documentation]. Let the name explain it, or use a short comment"
+    message = "{kind} '{name}' has [Documentation]. Remove it, or let the name and the assertions tell it"
     severity = RuleSeverity.ERROR
     added_in_version = "1.0.0"
 

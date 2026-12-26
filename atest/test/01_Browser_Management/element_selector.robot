@@ -77,8 +77,6 @@ Get Element And Click
     END
 
 Get Element By Role
-    # Also covers `all_elements` and `strict_mode` for the other Get Element By keywords,
-    # because they share the JS implementation.
     ${e} =    Get Element By Role    textbox    name=Name:
     Get Element States    ${e}    *=    visible
     ${e} =    Get Element By Role    textbox    name=/.*label.email$/i

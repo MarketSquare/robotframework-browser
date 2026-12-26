@@ -451,12 +451,6 @@ Launch Browser Server Via CLI
     [Teardown]    Terminate All Processes
 
 Launch Browser Server Via CLI With Proxy
-    # robocop: off=no-documentation
-    [Documentation]    The `proxy` TypedDict is converted twice: once by the CLI and once when
-    ...    the entry point calls the keyword by attribute access. Nothing listens on port 1, so
-    ...    a refused proxy connection is what proves the option survived both conversions and
-    ...    reached the browser. A proxy that was accepted but ignored would let the page load
-    ...    and this test would prove nothing.
     [Tags]    no-docker-pr
     ${python} =    Get Python Binary Path
     Start Process

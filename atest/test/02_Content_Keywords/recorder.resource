@@ -66,7 +66,6 @@ Picker Should Be Picking
     Playwright Should Be Picking
 
 Playwright Should Be Picking
-    # Playwright takes up the pick with its next poll, and then turns the pointer into a hand.
     Wait For Function    () => document.body.getAttribute('data-pw-cursor') === 'pointer'
 
 Wait Until Calls
@@ -153,7 +152,6 @@ Upload Replays
     Get Text    id=upload_result    ==    recorder.robot
 
 Mark Clicked Elements
-    # Numbers the elements in click order, across the page and its frames.
     [Arguments]    ${selector}
     Evaluate JavaScript
     ...    ${selector}

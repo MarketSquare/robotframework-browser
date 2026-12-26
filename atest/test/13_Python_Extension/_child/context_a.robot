@@ -40,16 +40,13 @@ Previous Page Was Auto Closed
     Should Be Equal As Integers    ${pages}    0
 
 Run On Failure Takes Screenshot
-    # Expected to fail: Robot Framework calls the keyword, so `run_on_failure` runs.
     Open Login Page    ${LOGIN_URL}
     Click    id=this_element_does_not_exist
 
 Python Call Failure Takes No Screenshot
-    # Expected to fail: a call from Python never enters Browser's `run_on_failure`.
     Open Login Page    ${LOGIN_URL}
     Click Missing Element
 
 Decorated Python Call Takes Screenshot
-    # Expected to fail: MyLibraryA takes the screenshot itself with a decorator.
     Open Login Page    ${LOGIN_URL}
     Click Missing Element With Screenshot
