@@ -36,7 +36,7 @@ If you upgrading from previous release with [pip](http://pip-installer.org), run
 ```
 Alternatively you can download the source distribution from
 [PyPI](https://pypi.org/project/robotframework-browser/) and
-install it manually. Browser library 21.1.1 was released on Friday December 25, 2026.
+install it manually. Browser library 21.1.1 was released on Saturday December 26, 2026.
 Browser supports Python 3.11+, Node 22/24 LTS and Node 26, and Robot Framework 7.1.1+.
 Library was tested with Playwright 1.66.1. BrowserBatteries package was
 released with NodeJS 26.15.1.
