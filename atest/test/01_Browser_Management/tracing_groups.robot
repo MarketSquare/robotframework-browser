@@ -56,7 +56,6 @@ Manual Context Close Shall Not Remove Trace File
     END
 
 Trace File Will Be Deleted
-    [Documentation]    Trace file will never be created.
     Initialize Context And Page
 
 Automatic Context Close Shall Remove Trace File

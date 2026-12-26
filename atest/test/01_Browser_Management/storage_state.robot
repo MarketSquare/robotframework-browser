@@ -51,10 +51,8 @@ Save Storage State To Given Path
     File Should Not Be Empty    ${target}
 
 Storage State Keywords Accept A Relative Path
-    [Documentation]    The node wrapper runs in its own working directory, so relative paths
-    ...    must be resolved before they are sent over grpc. The relative path points into the
-    ...    output directory, because the working directory is not writable everywhere, for
-    ...    example in the docker image where it is the root directory.
+    # Node runs in its own working directory, so Python has to resolve the path. It points into
+    # the output directory, because the working directory is not writable in the docker image.
     New Context
     New Page    ${LOGIN_URL}
     Add Cookies For Storage
@@ -140,6 +138,7 @@ Save Storage State Without IndexedDB Omits IndexedDB
     Should Be Equal    ${value}    ${EMPTY}
 
 Set Storage State Clears IndexedDB Without Reloading Any Page
+    # robocop: off=no-documentation
     [Documentation]    Playwright clears the databases of the context through the storage layer,
     ...    which does not block on open connections. Only writing IndexedDB back needs a version
     ...    change, which is why only the origins carrying IndexedDB in the state file have to be
@@ -160,6 +159,7 @@ Set Storage State Clears IndexedDB Without Reloading Any Page
     Should Be Equal    ${after}    ${EMPTY}
 
 Set Storage State Restores IndexedDB Into The Same Context
+    # robocop: off=no-documentation
     [Documentation]    Disabled until https://github.com/microsoft/playwright/issues/42258 is fixed.
     ...    Save Storage State with indexedDB=True leaves an open IndexedDB connection in the
     ...    page, which blocks the restore, so Set Storage State never finishes here. Enable
@@ -180,9 +180,8 @@ Set Storage State Restores IndexedDB Into The Same Context
     Should Be Equal    ${value}    token-abc
 
 Set Storage State Times Out On A Service Worker Holding IndexedDB
-    [Documentation]    A service worker outlives the pages, so no value of reload_pages frees
-    ...    the connection. This is the case which can only end in the timeout, see
-    ...    https://github.com/microsoft/playwright/issues/42258
+    # A service worker outlives the pages, so no value of reload_pages frees the connection:
+    # https://github.com/microsoft/playwright/issues/42258
     New Context
     New Page    ${LOGIN_URL}
     Evaluate JavaScript    ${None}    ${HOLD_INDEXED_DB}
@@ -195,8 +194,7 @@ Set Storage State Times Out On A Service Worker Holding IndexedDB
     ...    Set Storage State    ${state}    timeout=3s    reload_pages=all
 
 Set Storage State Reloads The Affected Pages
-    [Documentation]    The page holds an open IndexedDB connection, which blocks the restore
-    ...    until the keyword navigates the page away and back again.
+    # The open IndexedDB connection blocks the restore until the page navigates away.
     New Context
     New Page    ${LOGIN_URL}
     Evaluate JavaScript    ${None}    ${HOLD_INDEXED_DB}
@@ -229,8 +227,7 @@ Set Storage State Fails Fast With Reload Pages None
     Should Be True    ${end} - ${start} < 5    Fail fast should not wait for the timeout
 
 Set Storage State Leaves Pages Of Other Origins Alone
-    [Documentation]    Only the origins which carry IndexedDB in the state file can block the
-    ...    restore, so pages of any other origin must not be touched.
+    # Only origins with IndexedDB in the state file can block the restore.
     New Context
     New Page    ${LOGIN_URL}
     Evaluate JavaScript    ${None}    ${HOLD_INDEXED_DB}
@@ -247,8 +244,7 @@ Set Storage State Leaves Pages Of Other Origins Alone
     Should Be True    ${still_held}    The page of the other origin was reloaded
 
 Set Storage State Refuses To Run While A Timed Out Restore Is Still Going
-    [Documentation]    A restore which timed out keeps running. Touching IndexedDB while it does
-    ...    crashes the browser, so a second attempt on the same context has to be refused.
+    # The timed out restore keeps running, and touching IndexedDB meanwhile crashes the browser.
     New Context
     New Page    ${LOGIN_URL}
     Evaluate JavaScript    ${None}    ${HOLD_INDEXED_DB}

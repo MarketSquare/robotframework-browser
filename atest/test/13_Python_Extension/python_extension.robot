@@ -15,8 +15,7 @@ ${CHILD_DIR} =    ${CURDIR}/_child
 
 *** Test Cases ***
 Context A Robot Framework Owns Browser
-    [Documentation]    Robot Framework imports Browser and MyLibraryA sits alongside it. Everything
-    ...    works, except that Browser keywords called from Python do not run `run_on_failure`.
+    # Everything works, except `run_on_failure` for Browser keywords called from Python.
     ${output} =    Run Child Suite    context_a    3
     ${result} =    Get Child Result    ${output}/child.xml
     Child Test Status Should Be    ${result}    Call Browser From Python    PASS
@@ -50,9 +49,8 @@ Context A Robot Framework Owns Browser
     Playwright Log Should Have Rf Context    ${output}/playwright-log.txt    Open Page Without Closing It
 
 Context B Your Library Owns Browser
-    [Documentation]    Robot Framework imports only MyLibraryB, which owns the Browser instance and
-    ...    registers it as a listener. Automatic closing and scope settings come back with it,
-    ...    `run_on_failure` does not.
+    # MyLibraryB registers Browser as a listener, which brings back automatic closing and scope
+    # settings, but not `run_on_failure`.
     ${output} =    Run Child Suite    context_b    1
     ${result} =    Get Child Result    ${output}/child.xml
     Child Should Not Use Library    ${result}    Browser
@@ -76,10 +74,8 @@ Context B Your Library Owns Browser
     Playwright Log Should Have Rf Context    ${output}/playwright-log.txt    Open Page Without Closing It
 
 Context B Without The Listener Registration
-    [Documentation]    The same library with the `ROBOT_LIBRARY_LISTENER` line removed. Argument
-    ...    conversion, `outputdir` and `validate` still work, because they only need a Robot
-    ...    Framework run to exist. Automatic closing, scope settings and the Robot Framework
-    ...    context on the node side are gone.
+    # Without the listener, automatic closing, scope settings and the Robot Framework context in
+    # Node are gone. Argument conversion, `outputdir` and `validate` only need a running suite.
     ${output} =    Run Child Suite    context_b_no_listener    1
     ${result} =    Get Child Result    ${output}/child.xml
     Child Should Not Use Library    ${result}    Browser
@@ -104,6 +100,7 @@ Context B Without The Listener Registration
 
 *** Keywords ***
 Run Child Suite
+    # robocop: off=no-documentation
     [Documentation]    Runs one suite from _child/ as its own process, with its own output
     ...    directory, and verifies the exit code. Robot Framework returns the number of failed
     ...    tests, so the expected code is not always zero.

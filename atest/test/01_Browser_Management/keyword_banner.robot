@@ -10,7 +10,6 @@ Test Teardown    Show Keyword Banner    None
 
 *** Test Cases ***
 Show Keyword Banner
-    [Documentation]    This test case should show the keyword banner
     ${original_settings} =    Show Keyword Banner    True
     Should Be True    $original_settings["show"] == None and $original_settings["style"] == ''
     Get Selected Options    [name="possible_channels"]    text    validate    value == ["Email", "Telephone"]
@@ -22,7 +21,6 @@ Show Keyword Banner
     Get Keyword Call Banner Text    ==    ${EMPTY}
 
 Keyword Call Banner Content
-    [Documentation]    This test case should show the keyword banner
     ${original_settings} =    Show Keyword Banner    True
     Should Be True    $original_settings["show"] == None and $original_settings["style"] == ''
     Set Viewport Size    width=1200    height=800

@@ -54,7 +54,11 @@ robotframework-browser.org, not in more tests.
 
 ### No `[Documentation]` in test cases or user keywords
 
-Test cases and user keywords defined in `.robot` files must **not** use `[Documentation]`. The name and structure must be sufficient. Inline comments (`#`) are acceptable sparingly for genuinely non-obvious details — they are the exception, not the rule. The one exception is robotstatuschecker expectations, see [Checking what a keyword logs or how a test ends](#checking-what-a-keyword-logs-or-how-a-test-ends).
+Test cases and user keywords in `.robot` and `.resource` files must **not** use `[Documentation]`. The name and structure must be sufficient. Inline comments (`#`) are acceptable sparingly for genuinely non-obvious details — they are the exception, not the rule. `inv lint-robot` checks this with the `no-documentation` rule.
+
+Two exceptions:
+- robotstatuschecker expectations in a test, see [Checking what a keyword logs or how a test ends](#checking-what-a-keyword-logs-or-how-a-test-ends).
+- A non-obvious *why* that is too long for a one- or two-line comment. Put `# robocop: off=no-documentation` on the line above `[Documentation]`. This is rare; `Run Child Suite` in `atest/test/13_Python_Extension/python_extension.robot` is an example.
 
 **Good**
 ```robotframework
@@ -198,8 +202,8 @@ Go To Login Page
 ### Checking what a keyword logs or how a test ends
 
 `inv atest` runs robotstatuschecker on the output, which reads expectations from the test's
-`[Documentation]`. That is the one use of `[Documentation]` in a test, and it then holds only
-these lines. `atest/test/02_Content_Keywords/route_rules.robot` and
+`[Documentation]`. It then holds only these lines, each starting with `LOG`, `FAIL`, `SKIP` or
+`PASS`. `atest/test/02_Content_Keywords/route_rules.robot` and
 `atest/test/01_Browser_Management/load_report.robot` are worked examples.
 
 ```robotframework

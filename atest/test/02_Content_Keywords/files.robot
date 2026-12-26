@@ -398,7 +398,7 @@ Upload Named File
     Get Text    \#upload_result    ==    ${file_name}
 
 Check Upload Result
-    [Documentation]    Sometimes upload of files happen in different order than they are listed in the file chooser.
+    # The upload order can differ from the order in the file chooser.
     [Arguments]    ${expected}
     ${result} =    Get Text    id=upload_result
     ${result_list} =    Split String    ${result}    ,

@@ -20,7 +20,7 @@ Plugin Routes Survive Remove All Route Rules
     [Teardown]    Close Context
 
 Test Lazy Playwright Loading
-    [Documentation]    Tests that Playwright is loaded if jsextension is used
+    # Importing with jsextension loads Playwright at once.
     ${browser_lib} =    Get Library Instance    Browser
     Should Be True    isinstance($browser_lib._playwright, Browser.playwright.Playwright)
 

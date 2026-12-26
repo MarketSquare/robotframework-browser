@@ -75,7 +75,6 @@ Verify Browser Type
     Get Browser Catalog    validate    value[0]['type'] == $expectedType
 
 Assert Position
-    [Documentation]    Compare the real cursor position to the expected location with given tolerance
     [Arguments]    ${expect_x}    ${expect_y}    ${tol}
     VAR    ${Center_Func} =    {'x': (value["x"] + (value["width"] / 2)), 'y': (value["y"] + (value["height"] / 2))}
     VAR    ${Node_Func} =    {'x': (value["x"]), 'y': (value["y"])}

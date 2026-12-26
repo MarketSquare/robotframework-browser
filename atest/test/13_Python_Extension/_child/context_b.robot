@@ -41,8 +41,7 @@ Previous Page Was Auto Closed
     Should Be Equal As Integers    ${pages}    0
 
 Run On Failure Does Not Take Screenshot
-    [Documentation]    Expected to fail. Browser's `run_on_failure` lives in the dynamic library
-    ...    API, which Robot Framework only calls on the library it imported itself. Registering the
-    ...    listener does not bring it back, so no screenshot is left on disk.
+    # Expected to fail: Robot Framework runs `run_on_failure` only for a library it imported itself,
+    # and registering the listener does not change that.
     Open Login Page    ${LOGIN_URL}
     Click Missing Element

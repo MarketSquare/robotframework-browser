@@ -266,7 +266,8 @@ Python code style is enforced with ruff (format and check) and types with mypy. 
 JS / TS code style is enforced with prettier and eslint, and types with `tsc`. CI checks them; run them locally with
 `inv lint-node`, which also applies the formatting and lint fixes.
 
-Acceptance tests style is enforced with `robocop format`: `inv lint-robot`, which also applies the formatting.
+Acceptance tests style is enforced with `robocop format` and `robocop check`: `inv lint-robot`, which also applies the
+formatting. The project's own robocop rules are in `tools/robocop_rules/`.
 
 To run all linters by one command, use `inv lint`
 
