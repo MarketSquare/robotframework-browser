@@ -788,6 +788,8 @@
             }
             event.stopImmediatePropagation();
             if (event.type === 'keydown' && event.key === 'Escape') {
+                // Not also a close request for the page's dialog around the toolbar.
+                event.preventDefault();
                 escapeDialog();
                 return;
             }
@@ -1240,6 +1242,7 @@
             window.removeEventListener('pointercancel', endPress, true);
             PAGE_CLICK_EVENTS.forEach((type) => window.removeEventListener(type, notePageClick, true));
             overlayWatch.disconnect();
+            clearInterval(modalWatch);
             window.removeEventListener('pointerup', release);
             window.removeEventListener('pointercancel', release);
             window.removeEventListener('blur', release);
@@ -1258,9 +1261,8 @@
         // to the front: the top layer paints the popover opened last on top.
         const popover = typeof host.showPopover === 'function';
         if (popover) host.setAttribute('popover', 'manual');
-        const toFront = () => {
+        const toFront = (focused = root.activeElement) => {
             if (!popover || !host.isConnected) return;
-            const focused = root.activeElement;
             const selection =
                 focused && typeof focused.selectionStart === 'number'
                     ? [focused.selectionStart, focused.selectionEnd]
@@ -1325,11 +1327,33 @@
         const overlayWatch = new MutationObserver(followPlaywright);
         overlayWatch.observe(document.documentElement, { childList: true });
         followPlaywright();
+        // A modal `<dialog>` of the page makes everything outside it inert, top
+        // layer or not, so the toolbar moves into the one opened last and back.
+        // Dialogs in closed shadow roots cannot be found from the page.
+        const findModals = (scope, found = []) => {
+            scope.querySelectorAll('*').forEach((element) => {
+                if (element.matches('dialog:modal') && element.getClientRects().length) found.push(element);
+                if (element.shadowRoot) findModals(element.shadowRoot, found);
+            });
+            return found;
+        };
+        let modals = [];
+        const toolbarParent = () => {
+            const open = findModals(document);
+            modals = [...modals.filter((d) => open.includes(d)), ...open.filter((d) => !modals.includes(d))];
+            return modals[modals.length - 1] || document.body;
+        };
         const attach = () => {
             if (!document.body) return;
-            document.body.appendChild(glass);
-            toFront();
+            const focused = root.activeElement;
+            toolbarParent().appendChild(glass);
+            toFront(focused);
         };
+        // A dialog can open, close or leave the DOM at any time, also inside a
+        // shadow root, where no observer of the document sees it.
+        const modalWatch = setInterval(() => {
+            if (document.body && glass.parentNode !== toolbarParent()) attach();
+        }, 200);
         window.__rfbToolbarConnected = () => glass.isConnected;
         if (document.body) attach();
         else document.addEventListener('DOMContentLoaded', attach);

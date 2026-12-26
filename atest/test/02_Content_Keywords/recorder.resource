@@ -118,6 +118,14 @@ Click Inside Toolbar
     ...    () => { const r = (${finder})().getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }
     Mouse Button    click    ${box}[0]    ${box}[1]
 
+Click Toolbar Button
+    [Documentation]    Clicks with the mouse, once the toolbar is what a click there hits.
+    [Arguments]    ${id}
+    Wait For Function
+    ...    () => { const b = window.toolbarRoot.getElementById('${id}'); const r = b.getBoundingClientRect(); return b.contains(window.toolbarRoot.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }
+    ...    timeout=2s
+    Click Inside Toolbar    () => window.toolbarRoot.getElementById('${id}')
+
 Toolbar Should Touch The Bottom Right Corner
     Wait For Function
     ...    () => { const r = document.querySelector('rfb-recorder-toolbar').shadowRoot.getElementById('panel').getBoundingClientRect(); const d = document.scrollingElement; return Math.abs(r.right - d.clientWidth) < 1 && Math.abs(r.bottom - d.clientHeight) < 1; }

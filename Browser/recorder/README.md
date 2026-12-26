@@ -317,8 +317,12 @@ it translates the picked selector with `to_browser_selector` and owns the toolba
   block its scrolling; the host also sets `pointer-events: auto` against a `body` without
   pointer events. A `window` capture listener the page registered before the toolbar was
   injected still sees all of them.
-- A native modal `<dialog>` (`showModal()`) makes the rest of the page inert, the toolbar
-  included; close it to use the toolbar.
+- A native modal `<dialog>` (`showModal()`) makes the rest of the page inert, so the
+  toolbar moves into the one opened last (checked five times a second) and back to `body`.
+  It cannot find a dialog in a closed shadow root; close such a dialog to use the toolbar.
+  Of several dialogs already open when the toolbar is injected, the last in the document
+  counts as the one opened last. While the toolbar has the focus, Escape does not close
+  the page's dialog.
 - The quiet time counts clicks, not other input that Playwright might hold back; a
   same-document navigation by script (`history.pushState`) shortly before Save is not seen.
 - Headless: the reset poll fails if the active browser was launched headless. The
