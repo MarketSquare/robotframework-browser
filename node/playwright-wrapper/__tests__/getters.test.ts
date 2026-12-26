@@ -378,6 +378,53 @@ describe('getText', () => {
         expect(result.items).toEqual(['inner text']);
     });
 
+    describe('when innerText is empty, as Firefox gives for a drop-down SELECT', () => {
+        function makeEvaluateOn(element: object) {
+            return jest.fn((pageFunction: (e: object) => unknown) => Promise.resolve(pageFunction(element)));
+        }
+
+        const petSelect = {
+            tagName: 'SELECT',
+            options: [{ text: '--Please choose an option--' }, { text: 'Dog' }, { text: '' }, { text: 'Cat' }],
+        };
+
+        it('returns the non-empty option texts of a SELECT element without text type', async () => {
+            const locator = makeTextLocator({
+                evaluate: makeEvaluateOn(petSelect),
+                innerText: jest.fn().mockResolvedValue(''),
+            });
+            mockFindLocator.mockResolvedValue(locator);
+
+            const result = await getText(makeTextRequest(), {} as any);
+
+            expect(result.items).toEqual(['--Please choose an option--\nDog\nCat']);
+        });
+
+        it('returns the non-empty option texts of a SELECT element for textType innerText', async () => {
+            const locator = makeTextLocator({
+                evaluate: makeEvaluateOn(petSelect),
+                innerText: jest.fn().mockResolvedValue(''),
+            });
+            mockFindLocator.mockResolvedValue(locator);
+
+            const result = await getText(makeTextRequest('#el', false, 'innerText'), {} as any);
+
+            expect(result.items).toEqual(['--Please choose an option--\nDog\nCat']);
+        });
+
+        it('returns an empty string for an element that is not a SELECT', async () => {
+            const locator = makeTextLocator({
+                evaluate: makeEvaluateOn({ tagName: 'DIV' }),
+                innerText: jest.fn().mockResolvedValue(''),
+            });
+            mockFindLocator.mockResolvedValue(locator);
+
+            const result = await getText(makeTextRequest(), {} as any);
+
+            expect(result.items).toEqual(['']);
+        });
+    });
+
     describe('response log message', () => {
         it('includes text type in log when textType is explicit', async () => {
             const locator = makeTextLocator();

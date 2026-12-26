@@ -132,6 +132,21 @@ enum TextType {
     ROBOT_FRAMEWORK_BROWSER_NO_SET = 'ROBOT_FRAMEWORK_BROWSER_NO_SET',
 }
 
+async function getInnerText(locator: Locator): Promise<string> {
+    const innerText = await locator.innerText();
+    if (innerText !== '') {
+        return innerText;
+    }
+    // Firefox does not render the options of a drop-down <select>, so its innerText is empty there.
+    return await locator.evaluate((e) =>
+        e.tagName === 'SELECT'
+            ? Array.from((e as HTMLSelectElement).options, (option) => option.text)
+                  .filter((text) => text !== '')
+                  .join('\n')
+            : '',
+    );
+}
+
 async function _getTextContentNoTextType(locator: Locator): Promise<string[]> {
     logger.info(`Getting text content without text type`);
     const tag = await locator.evaluate((e) => e.tagName);
@@ -141,8 +156,7 @@ async function _getTextContentNoTextType(locator: Locator): Promise<string[]> {
         return [inputValue];
     } else {
         logger.info(`Locator was not an <input> or <textarea> element, falling back to innerText.`);
-        const innerText = await locator.innerText();
-        return [innerText];
+        return [await getInnerText(locator)];
     }
 }
 
@@ -165,7 +179,7 @@ async function getTextContent(locator: Locator, textType: TextType): Promise<str
             return [await locator.inputValue()];
         case TextType.innerText:
             logger.info(`Getting innerText`);
-            return [await locator.innerText()];
+            return [await getInnerText(locator)];
     }
 }
 
