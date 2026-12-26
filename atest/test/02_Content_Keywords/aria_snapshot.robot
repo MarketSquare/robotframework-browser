@@ -112,19 +112,8 @@ Aria Snapshot Parsed
     Should Be Empty    ${nodes}[0][children]
 
 Aria Snapshot Parsed Complete Structure
-    [Documentation]    Covers every node key in both of its shapes: named and unnamed nodes,
-    ...    nodes with and without text, a hoisted ``/url`` property next to nodes without
-    ...    properties, and two levels of nesting with three siblings. The page renders as:
-    ...    - paragraph: "This is LEFT side. Links:"
-    ...    - list:
-    ...    ${SPACE*2}- listitem:
-    ...    ${SPACE*4}- text: Open
-    ...    ${SPACE*4}- link "foo":
-    ...    ${SPACE*6}- /url: foo.html
-    ...    ${SPACE*4}- text: on the right-hand side frame
-    ...    - paragraph: "Form:"
-    ...    - textbox
-    ...    - button "Search"
+    # Covers named and unnamed nodes, nodes with and without text, a hoisted `/url` property,
+    # and two levels of nesting with three siblings.
     Ensure Location    ${LEFT_FRAME_URL}
     ${nodes} =    Get Aria Snapshot    css=body    parsed
     VAR    ${literal} =

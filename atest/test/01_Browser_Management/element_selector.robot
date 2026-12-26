@@ -77,11 +77,8 @@ Get Element And Click
     END
 
 Get Element By Role
-    [Documentation]    This test does not only test the Get Element By Role keyword.
-    ...
-    ...    It also tests the ``all_elements`` argument and ``strict_mode``.
-    ...    Due to the JS implementation these two things do not need to be tested
-    ...    with the other Get Element By keyword.
+    # Also covers `all_elements` and `strict_mode` for the other Get Element By keywords,
+    # because they share the JS implementation.
     ${e} =    Get Element By Role    textbox    name=Name:
     Get Element States    ${e}    *=    visible
     ${e} =    Get Element By Role    textbox    name=/.*label.email$/i

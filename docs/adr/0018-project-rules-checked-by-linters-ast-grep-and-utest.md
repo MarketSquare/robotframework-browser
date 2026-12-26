@@ -9,7 +9,11 @@ these that can express it:
    `scope_stack[...]` outside its accessors (ADR 0009). `inv lint-ast-grep` runs every rule and
    its fixtures in `ast-grep/rule-tests/`. `# ast-grep-ignore: <rule-id>` on the line above
    suppresses one finding.
-3. A pytest in `utest/` when the check needs `Browser` imported: the keyword list, docstrings,
+3. A custom robocop rule in `tools/robocop_rules/` for a pattern in `.robot` and `.resource`
+   files, such as `[Documentation]` in a test. `inv lint-robot` runs `robocop check` on `atest/`
+   with the built-in and custom rules, and a finding fails the build. `utest/test_robocop_rules.py`
+   tests the rules. `# robocop: off=<rule-name>` suppresses one finding.
+4. A pytest in `utest/` when the check needs `Browser` imported: the keyword list, docstrings,
    the `libraries` list.
 
 Prototypes of three rules showed that ast-grep matches structure well (the enclosing class and
@@ -31,5 +35,7 @@ calls `presenter_mode`" found 30 keywords that delegate to a helper calling it.
 
 - A rule that needs resolved imports stays with ruff, even when ast-grep could match its
   simple cases.
+- A robocop upgrade can bring new built-in rules that fail `inv lint-robot`. Each is fixed or
+  ignored in `pyproject.toml` in the upgrade's PR.
 - Before a rule's PR, the rule is prototyped and run on the real code. Its findings decide
   whether it lands as an error, waits for fixes, or is not linted at all.

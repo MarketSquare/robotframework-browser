@@ -40,19 +40,16 @@ Previous Page Was Auto Closed
     Should Be Equal As Integers    ${pages}    0
 
 Run On Failure Takes Screenshot
-    [Documentation]    Expected to fail. The keyword is called by Robot Framework, so Browser
-    ...    runs its `run_on_failure` keyword and leaves a screenshot on disk.
+    # Expected to fail: Robot Framework calls the keyword, so `run_on_failure` runs.
     Open Login Page    ${LOGIN_URL}
     Click    id=this_element_does_not_exist
 
 Python Call Failure Takes No Screenshot
-    [Documentation]    Expected to fail. The very same Browser keyword, called from Python by
-    ...    MyLibraryA, never enters Browser's `run_on_failure` and leaves no screenshot.
+    # Expected to fail: a call from Python never enters Browser's `run_on_failure`.
     Open Login Page    ${LOGIN_URL}
     Click Missing Element
 
 Decorated Python Call Takes Screenshot
-    [Documentation]    Expected to fail. MyLibraryA takes the screenshot itself with a decorator,
-    ...    which is how a small library recovers what the previous test lost.
+    # Expected to fail: MyLibraryA takes the screenshot itself with a decorator.
     Open Login Page    ${LOGIN_URL}
     Click Missing Element With Screenshot

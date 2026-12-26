@@ -76,6 +76,7 @@ def lint_node(c: Context):
 
 @task
 def lint_robot(c):
+    """Format the acceptance tests and run the robocop rules on them (ADR 0018)."""
     in_ci = os.getenv("GITHUB_WORKFLOW")
     print(f"Lint Robot files {'in ci' if in_ci else ''}")
     atest_folder = Path("atest/").resolve()
@@ -106,6 +107,17 @@ def lint_robot(c):
     )
     print(cmd)
     c.run(" ".join(cmd))
+    check_cmd = [
+        "robocop",
+        "check",
+        "--config",
+        str(config_file),
+        "--exclude",
+        str(atest_11_tidy_transformer),
+        str(atest_folder),
+    ]
+    print(check_cmd)
+    c.run(" ".join(check_cmd))
 
 
 @task

@@ -12,24 +12,14 @@ ${LOAD_TIMEOUT} =       10 s
 
 *** Keywords ***
 Timeout Should Be
-    [Documentation]    Reads the effective browser timeout out of Playwright's own error,
-    ...    which names the timeout it used: `Timeout 1000ms exceeded`. That is an exact
-    ...    readout rather than a duration to infer a value from, so a stalled CI runner
-    ...    cannot change the answer.
     [Arguments]    ${expected_ms}
     Run Keyword And Expect Error
     ...    *Timeout ${expected_ms}ms exceeded*
     ...    Click    id=not_here
 
 Assertion Retry Should Be
-    [Documentation]    Asserts the assertion retry budget was honoured, as a lower bound.
-    ...    Nothing in the failure names the retry budget the way Playwright names its
-    ...    timeout, so a duration is the only reading available - see
-    ...    https://github.com/MarketSquare/robotframework-browser/issues/5223. A lower
-    ...    bound is the only stall-proof way to take it: the polling loop gives up only
-    ...    once the budget is spent, so a loaded runner makes this longer, never shorter.
-    ...    Assumes the retry budget is not larger than the browser timeout, which would
-    ...    end the loop early.
+    # No error names the retry budget (#5223), so its duration is checked as a lower bound: a loaded
+    # runner only makes it longer. The budget must not be larger than the browser timeout.
     [Arguments]    ${expected_ms}
     ${start_time} =    Get Current Date
     Run Keyword And Expect Error    *    Get Element States    id=not_here    contains    readonly
@@ -45,27 +35,20 @@ Strict Mode Should Be
     END
 
 Wait For Framed Page
-    [Documentation]    Waits for the iframe's own document. framing.html sets the iframe
-    ...    src from a script, so the outer page's load event does not reliably cover the
-    ...    frame. Without this a slow frame is indistinguishable from a scope setting that
-    ...    did not apply, because both surface as a timeout on the very next keyword.
-    ...    The selector is prefix-muted so it reads the same whether or not a selector
-    ...    prefix is in scope.
+    # A script sets the iframe src, so the outer page's load event does not cover the frame, and a
+    # slow frame would look like a scope setting that did not apply. The prefix is muted on purpose.
     Wait For Elements State
     ...    !prefix ${IFRAME_PREFIX} id=setdelay
     ...    attached
     ...    ${LOAD_TIMEOUT}
 
 Open Framed Page
-    [Documentation]    Navigates to the framed page under a timeout of its own, so the
-    ...    scope setting under test never governs the navigation.
+    # Has its own timeout, so the scope setting under test never governs the navigation.
     Go To    ${WAIT_URL_FRAMED}    timeout=${LOAD_TIMEOUT}
     Wait For Framed Page
 
 Ensure Browser Page
-    [Documentation]    Opens a browser and a page, or switches to the first page, without
-    ...    navigating. `Ensure Open Page` reloads under the browser timeout, which these
-    ...    suites have just set to 1000 ms; the callers navigate under a timeout of their own.
+    # Does not navigate: `Ensure Open Page` would reload under the 1000 ms timeout these suites set.
     New Browser    ${BROWSER}    headless=${HEADLESS}
     ${page_ids} =    Get Page Ids
     IF    len($page_ids) == 0

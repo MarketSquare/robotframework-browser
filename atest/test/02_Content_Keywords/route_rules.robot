@@ -225,7 +225,7 @@ Mock Without A Payload Has An Empty Body
     Get Text    id=response-size    ==    0
 
 Mock Without A Payload Has No Content Type
-    [Documentation]    WebKit reports application/octet-stream for a fulfilled response without one.
+    # WebKit reports application/octet-stream for a fulfilled response without one.
     [Tags]    known-bug-webkit
     ${path} =    Unique HTTP Path    /api/echo/mock-no-content-type
     ${url} =    HTTP Page Url    ${HTTP_URL}    url=${path}
@@ -299,7 +299,7 @@ Invalid Mock Responses Fail
     ...    Mock Responses    **/api/echo/never    json=${{ {"a": float("nan")} }}
 
 Header Names Differing Only In Case Give One Header
-    [Documentation]    Which value the page gets differs between browsers.
+    # Which value the page gets differs between browsers.
     ${path} =    Unique HTTP Path    /api/echo/mock-header-case
     ${url} =    HTTP Page Url    ${HTTP_URL}    url=${path}
     Mock Responses    **${path}    body=text    headers=${{ {"X-Mock": "upper", "x-mock": "lower"} }}

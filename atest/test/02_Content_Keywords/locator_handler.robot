@@ -144,7 +144,7 @@ Add Custom Locator Handler With Click Check Fill And Uncheck
     Click    id=textHeading    # Overlay should be closed
 
 Adding Custom Locator Handler With Wrong Order Does Not Fail
-    [Documentation]    This test will pass because if the handler will fail whole NodeJS grpc server would close.
+    # A failing handler would close the whole Node gRPC server, so passing is the check.
     VAR    &{handler_spec_click} =
     ...    action=click
     ...    selector=id=OverlayCloseButton

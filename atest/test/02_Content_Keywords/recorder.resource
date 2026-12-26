@@ -66,8 +66,7 @@ Picker Should Be Picking
     Playwright Should Be Picking
 
 Playwright Should Be Picking
-    [Documentation]    The toolbar shows the pick at once; Playwright takes it up with the
-    ...    next poll. Its pick tool turns the pointer into a hand once it listens.
+    # Playwright takes up the pick with its next poll, and then turns the pointer into a hand.
     Wait For Function    () => document.body.getAttribute('data-pw-cursor') === 'pointer'
 
 Wait Until Calls
@@ -130,7 +129,6 @@ Toolbar Header Point
     RETURN    ${point}
 
 Record An Upload
-    [Documentation]    Records choosing this file through the file chooser that clicking ``${opener}`` opens.
     [Arguments]    ${opener}    ${name}
     New Page    ${RECORDER_UPLOAD_URL}
     ${promise} =    Promise To    Record Keyword    ${name}    ${RESOURCE}
@@ -155,7 +153,7 @@ Upload Replays
     Get Text    id=upload_result    ==    recorder.robot
 
 Mark Clicked Elements
-    [Documentation]    Numbers every clicked element in click order, across the page and its frames.
+    # Numbers the elements in click order, across the page and its frames.
     [Arguments]    ${selector}
     Evaluate JavaScript
     ...    ${selector}

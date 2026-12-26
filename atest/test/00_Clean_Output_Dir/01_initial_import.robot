@@ -5,7 +5,7 @@ Resource    ../variables.resource
 
 *** Test Cases ***
 Test Lazy Playwright Loading
-    [Documentation]    Tests that Playwright is not loaded until the first keyword is called
+    # Playwright is not loaded until the first keyword is called.
     ${browser_lib} =    Get Library Instance    Browser
     Should Be True    $browser_lib._playwright is None
     Get Browser Catalog

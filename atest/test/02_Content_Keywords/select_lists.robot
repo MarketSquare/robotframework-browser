@@ -29,11 +29,6 @@ Get Select Options Strict
     Length Should Be    ${options}    3
 
 Get Selected Options
-    [Documentation]
-    ...    Verifying list 'preferred_channel' has options [Telephone] selected.
-    ...    Verifying list 'possible_channels' has options [ Email | Telephone ] selected.
-    ...    Verifying list 'interests' has no options selected.
-    ...    Verifying list 'possible_channels' fails if assert all options selected.
     [Tags]    slow
     ${selection} =    Get Selected Options    select[name=preferred_channel]    label    ==    Telephone
     Should Be Equal    ${selection}    ${{["Telephone"]}}

@@ -236,6 +236,7 @@ configure = [
 ]
 
 [tool.robocop.lint]
+custom_rules = ["tools/robocop_rules/no_documentation.py"]
 ignore = [
     "missing-doc-test-case",
     "missing-doc-suite",

@@ -24,8 +24,7 @@ Outputdir And Validate Work
     Should Be Equal    ${texts}[1]    LOGIN PAGE
 
 Set Test Scoped Timeout
-    [Documentation]    Browser never learns that a test started, so `scope=Test` is silently
-    ...    downgraded to `Global` instead of failing.
+    # Browser never learns that a test started, so `scope=Test` silently becomes `Global`.
     ${previous} =    Set Test Scoped Browser Timeout    3 seconds
     Should Be Equal    ${previous}    10 seconds
 
@@ -34,8 +33,7 @@ Test Scoped Timeout Leaks To Next Test
     Should Be Equal    ${previous}    3 seconds
 
 Open Page Without Closing It
-    [Documentation]    Three pages are open, not one: the pages opened by the first two tests were
-    ...    never closed either. With the listener registered this count is always one.
+    # The pages of the first two tests were never closed. With the listener the count is one.
     Open Login Page    ${LOGIN_URL}
     ${pages} =    Get Open Page Count
     Should Be Equal As Integers    ${pages}    3
@@ -45,7 +43,6 @@ Previous Page Is Still Open
     Should Be Equal As Integers    ${pages}    3
 
 Run On Failure Does Not Take Screenshot
-    [Documentation]    Expected to fail. No screenshot is left on disk, for the same reason as in
-    ...    context_b.robot.
+    # Expected to fail, for the same reason as in context_b.robot.
     Open Login Page    ${LOGIN_URL}
     Click Missing Element
