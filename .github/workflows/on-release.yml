@@ -300,18 +300,28 @@ jobs:
         run: |
           set -eu
           version="${RELEASE_TAG#v}"
-          url="https://pypi.org/pypi/robotframework-browser/${version}/json"
-          echo "Polling ${url}"
+          # The Docker build installs with uv, which reads the simple index. That is
+          # cached for 10 minutes and can lag behind the JSON page of the version.
+          # PyPI has many cache servers, so one hit is not enough.
+          url="https://pypi.org/simple/robotframework-browser/"
+          required=3
+          found=0
+          echo "Polling ${url} for ${version}"
           for attempt in $(seq 1 120); do
-            status=$(curl -sS -H 'Cache-Control: no-cache' -o /dev/null -w '%{http_code}' "$url" || echo "000")
-            if [ "$status" = "200" ]; then
-              echo "robotframework-browser ${version} is available on PyPI (attempt ${attempt})."
-              exit 0
+            if curl -sSf --max-time 30 -H 'Accept: application/vnd.pypi.simple.v1+json' "$url" \
+              | jq -e --arg version "$version" '.versions | index($version) != null' > /dev/null; then
+              found=$((found + 1))
+              echo "Attempt ${attempt}/120: ${version} is listed (${found}/${required})."
+              if [ "$found" -ge "$required" ]; then
+                exit 0
+              fi
+            else
+              found=0
+              echo "Attempt ${attempt}/120: ${version} is not listed yet."
             fi
-            echo "Attempt ${attempt}/120: HTTP ${status}, sleeping 10s..."
             sleep 10
           done
-          echo "::error::robotframework-browser ${version} did not appear on PyPI within 20 minutes."
+          echo "::error::robotframework-browser ${version} did not appear in the PyPI simple index within 20 minutes."
           exit 1
 
   docker-image:
