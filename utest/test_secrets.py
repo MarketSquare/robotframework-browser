@@ -9,9 +9,9 @@ from robot.utils.error import ErrorDetails
 
 import Browser
 import Browser.keywords as interaction
+from Browser.base.cache import ContextCache
 from Browser.base.librarycomponent import LibraryComponent
 from Browser.generated.playwright_pb2 import Response as GrpcResponse
-from Browser.keywords import PlaywrightState
 
 ERROR_MESSAGE = (
     "Direct assignment of values or variables as 'secret' is not allowed. "
@@ -130,28 +130,29 @@ def test_type_secret_reformat_error():
     assert "PWD" not in ErrorDetails(excinfo.value).traceback
 
 
-def test_http_credentials_in_new_context(monkeypatch):
+def test_http_credentials_in_new_context(monkeypatch, tmpdir, stub_grpc_channel):
+    monkeypatch.setattr(Browser.Browser, "_output_dir", tmpdir)
+    monkeypatch.setattr(Browser.Browser, "_context_cache", ContextCache())
     monkeypatch.setenv("RFB_TEST_USERNAME", "USERNAME")
     monkeypatch.setenv("RFB_TEST_PWD", "PWD")
-    new_context = MagicMock(
-        return_value=GrpcResponse.NewContextResponse(
-            id="context=1",
-            log="Something here",
-            contextOptions=json.dumps(
-                {"httpCredentials": {"username": "USERNAME", "password": "PWD"}}
-            ),
-            newBrowser=True,
-        )
+    stub = MagicMock()
+    stub.NewContext.return_value = GrpcResponse.NewContextResponse(
+        id="context=1",
+        log="Something here",
+        contextOptions=json.dumps(
+            {"httpCredentials": {"username": "USERNAME", "password": "PWD"}}
+        ),
+        newBrowser=True,
     )
-    pw = PlaywrightState(MagicMock())
-    pw._new_context = new_context  # type: ignore[method-assign]
+    browser = Browser.Browser()
+    stub_grpc_channel(browser, stub)
 
-    context_id = pw.new_context(
+    context_id = browser.new_context(
         httpCredentials={"username": "%RFB_TEST_USERNAME", "password": "%RFB_TEST_PWD"}
     )
 
     assert context_id == "context=1"
-    sent_options = json.loads(new_context.call_args.args[0])
+    sent_options = json.loads(stub.NewContext.call_args.args[0].rawOptions)
     assert sent_options["httpCredentials"] == {
         "username": "USERNAME",
         "password": "PWD",

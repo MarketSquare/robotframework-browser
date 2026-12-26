@@ -8,8 +8,8 @@ from Browser import Browser, ElementState
 from Browser.generated.playwright_pb2 import Request, Response
 
 
-def browser_with(stub: MagicMock, stub_grpc_channel) -> Browser:
-    browser = Browser()
+def browser_with(stub: MagicMock, stub_grpc_channel, **library_args) -> Browser:
+    browser = Browser(**library_args)
     stub_grpc_channel(browser, stub)
     return browser
 
@@ -49,6 +49,22 @@ def test_wait_for_checked_state_retries_the_checked_function(stub_grpc_channel):
     assert stub.WaitForFunction.call_args.args[0] == Request.WaitForFunctionOptions(
         script="e => e.checked", selector="id=myText", options="{}", strict=True
     )
+
+
+def test_wait_for_state_sends_strict_mode_off(stub_grpc_channel):
+    stub = MagicMock()
+    stub.WaitForElementsState.return_value = Response.Empty(log="log message")
+    browser = browser_with(stub, stub_grpc_channel, strict=False)
+    browser.wait_for_elements_state("id=myText")
+    assert stub.WaitForElementsState.call_args.args[0].strict is False
+
+
+def test_wait_for_checked_state_sends_strict_mode_off(stub_grpc_channel):
+    stub = MagicMock()
+    stub.WaitForFunction.return_value = Response.Json(log="log message", json="true")
+    browser = browser_with(stub, stub_grpc_channel, strict=False)
+    browser.wait_for_elements_state("id=myText", ElementState.checked)
+    assert stub.WaitForFunction.call_args.args[0].strict is False
 
 
 def timeout_sent_to_node(
