@@ -41,7 +41,5 @@ Previous Page Was Auto Closed
     Should Be Equal As Integers    ${pages}    0
 
 Run On Failure Does Not Take Screenshot
-    # Expected to fail: Robot Framework runs `run_on_failure` only for a library it imported itself,
-    # and registering the listener does not change that.
     Open Login Page    ${LOGIN_URL}
     Click Missing Element

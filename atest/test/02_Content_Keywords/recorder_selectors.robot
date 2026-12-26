@@ -10,7 +10,6 @@ Test Tags         recorder
 
 *** Test Cases ***
 Every Recorded Selector Finds Exactly The Clicked Element
-    # Playwright's generator picks a different selector shape for each element of the page.
     # Playwright holds every click back for 500 ms.
     [Timeout]    2 minutes
     New Page    ${RECORDER_SELECTORS_URL}
@@ -80,7 +79,6 @@ Every Recorded Selector Finds Exactly The Clicked Element
     END
 
 Translated Selectors Match Like Playwright
-    # Forms the recorder passes through verbatim are not listed.
     New Page    ${RECORDER_SELECTORS_URL}
     FOR    ${internal}    IN
     ...    internal:role=button[name="Save"i]

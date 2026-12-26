@@ -32,12 +32,10 @@ Condition Should Fail With Timeout
     ...    Wait For Condition    Text    \#victim    ==    not correct    timeout=500ms
 
 Keyword With Same Name Should Not Fail
-    # same_keyword.py also has a Get Title keyword.
     Set Library Search Order
     Wait For Condition    Title    ==    ${EMPTY}
 
 Keyword With Same Name Should Not Fail Even With Library Search Order
-    # same_keyword.py also has a Get Title keyword.
     Set Library Search Order    same_keyword
     Wait For Condition    Title    ==    ${EMPTY}
     [Teardown]    Set Library Search Order    Browser

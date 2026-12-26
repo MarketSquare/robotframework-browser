@@ -97,8 +97,6 @@ An Upload Into A File Input Becomes Upload File By Selector
     Upload Replays    ${file}    Upload Into The Input
 
 A Click Two Frames Deep Is Recorded With A Leading Frame Separator
-    # Playwright shortens a path of two or more frames to `internal:control=any-frame`, which
-    # Browser writes as a leading `>>>`.
     New Page    ${RECORDER_SELECTORS_URL}
     Evaluate JavaScript
     ...    ${None}

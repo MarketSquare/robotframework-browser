@@ -80,6 +80,5 @@ Save PDF With Firefox Should Not Work
 
 *** Keywords ***
 Open Headless Chrome
-    # Only headless Chromium generates PDFs.
     New Browser    Chromium    headless=True
     New Page    ${WEBCOMPONENT_PAGE}

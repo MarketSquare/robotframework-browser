@@ -215,7 +215,6 @@ Picker Should Be Picking
     Playwright Should Be Picking
 
 Playwright Should Be Picking
-    # Playwright takes up the pick with its next poll, and then turns the pointer into a hand.
     Wait For Function    () => document.body.getAttribute('data-pw-cursor') === 'pointer'
 
 Picker Should Have Picked
@@ -242,7 +241,6 @@ Click In Toolbar
     Mouse Button    click    ${box}[0]    ${box}[1]
 
 The Page Has Its Own Pointer Again
-    # Playwright's pick turns the pointer into a hand on every frame's body.
     Wait For Function    () => !document.body.hasAttribute('data-pw-cursor')    timeout=2s
     Wait For Function    () => !document.querySelector('#frame').contentDocument.body.hasAttribute('data-pw-cursor')
     ...    timeout=2s

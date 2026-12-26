@@ -398,7 +398,6 @@ Upload Named File
     Get Text    \#upload_result    ==    ${file_name}
 
 Check Upload Result
-    # The upload order can differ from the order in the file chooser.
     [Arguments]    ${expected}
     ${result} =    Get Text    id=upload_result
     ${result_list} =    Split String    ${result}    ,

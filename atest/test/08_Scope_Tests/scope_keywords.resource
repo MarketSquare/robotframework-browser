@@ -18,8 +18,6 @@ Timeout Should Be
     ...    Click    id=not_here
 
 Assertion Retry Should Be
-    # No error names the retry budget (#5223), so its duration is checked as a lower bound: a loaded
-    # runner only makes it longer. The budget must not be larger than the browser timeout.
     [Arguments]    ${expected_ms}
     ${start_time} =    Get Current Date
     Run Keyword And Expect Error    *    Get Element States    id=not_here    contains    readonly
@@ -35,20 +33,16 @@ Strict Mode Should Be
     END
 
 Wait For Framed Page
-    # A script sets the iframe src, so the outer page's load event does not cover the frame, and a
-    # slow frame would look like a scope setting that did not apply. The prefix is muted on purpose.
     Wait For Elements State
     ...    !prefix ${IFRAME_PREFIX} id=setdelay
     ...    attached
     ...    ${LOAD_TIMEOUT}
 
 Open Framed Page
-    # Has its own timeout, so the scope setting under test never governs the navigation.
     Go To    ${WAIT_URL_FRAMED}    timeout=${LOAD_TIMEOUT}
     Wait For Framed Page
 
 Ensure Browser Page
-    # Does not navigate: `Ensure Open Page` would reload under the 1000 ms timeout these suites set.
     New Browser    ${BROWSER}    headless=${HEADLESS}
     ${page_ids} =    Get Page Ids
     IF    len($page_ids) == 0

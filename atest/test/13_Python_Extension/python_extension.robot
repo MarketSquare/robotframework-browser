@@ -15,7 +15,6 @@ ${CHILD_DIR} =    ${CURDIR}/_child
 
 *** Test Cases ***
 Context A Robot Framework Owns Browser
-    # Everything works, except `run_on_failure` for Browser keywords called from Python.
     ${output} =    Run Child Suite    context_a    3
     ${result} =    Get Child Result    ${output}/child.xml
     Child Test Status Should Be    ${result}    Call Browser From Python    PASS
@@ -49,8 +48,6 @@ Context A Robot Framework Owns Browser
     Playwright Log Should Have Rf Context    ${output}/playwright-log.txt    Open Page Without Closing It
 
 Context B Your Library Owns Browser
-    # MyLibraryB registers Browser as a listener, which brings back automatic closing and scope
-    # settings, but not `run_on_failure`.
     ${output} =    Run Child Suite    context_b    1
     ${result} =    Get Child Result    ${output}/child.xml
     Child Should Not Use Library    ${result}    Browser
@@ -74,8 +71,6 @@ Context B Your Library Owns Browser
     Playwright Log Should Have Rf Context    ${output}/playwright-log.txt    Open Page Without Closing It
 
 Context B Without The Listener Registration
-    # Without the listener, automatic closing, scope settings and the Robot Framework context in
-    # Node are gone. Argument conversion, `outputdir` and `validate` only need a running suite.
     ${output} =    Run Child Suite    context_b_no_listener    1
     ${result} =    Get Child Result    ${output}/child.xml
     Child Should Not Use Library    ${result}    Browser
@@ -101,11 +96,7 @@ Context B Without The Listener Registration
 *** Keywords ***
 Run Child Suite
     # robocop: off=no-documentation
-    [Documentation]    Runs one suite from _child/ as its own process, with its own output
-    ...    directory, and verifies the exit code. Robot Framework returns the number of failed
-    ...    tests, so the expected code is not always zero.
-    ...
-    ...    The result is called child.xml, not output.xml, because ${OUTPUT_DIR} is a pabot
+    [Documentation]    The result is called child.xml, not output.xml, because ${OUTPUT_DIR} is a pabot
     ...    worker directory and pabot collects every output.xml under it as if it were a worker
     ...    result. One with a different root suite name splits the merge into two groups, which
     ...    drops the real `Test` root and renames it after all its children joined with ` & `.

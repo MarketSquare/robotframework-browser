@@ -54,11 +54,16 @@ robotframework-browser.org, not in more tests.
 
 ### No `[Documentation]` in test cases or user keywords
 
-Test cases and user keywords in `.robot` and `.resource` files must **not** use `[Documentation]`. The name and structure must be sufficient. Inline comments (`#`) are acceptable sparingly for genuinely non-obvious details — they are the exception, not the rule. `inv lint-robot` checks this with the `no-documentation` rule.
+Test cases and user keywords in `.robot` and `.resource` files must **not** use `[Documentation]`. `inv lint-robot` checks this with the `no-documentation` rule. When you want to explain something, take the first of these that works:
 
-Two exceptions:
-- robotstatuschecker expectations in a test, see [Checking what a keyword logs or how a test ends](#checking-what-a-keyword-logs-or-how-a-test-ends).
-- A non-obvious *why* that is too long for a one- or two-line comment. Put `# robocop: off=no-documentation` on the line above `[Documentation]`. This is rare; `Run Child Suite` in `atest/test/13_Python_Extension/python_extension.robot` is an example.
+1. The name or the body already tells it: write nothing.
+2. A better name tells it: rename.
+3. It is a fact about behaviour: assert it in the test.
+4. Last resort, a *why* that none of these can carry: keep `[Documentation]` with `# robocop: off=no-documentation` on the line above. `Run Child Suite` in `atest/test/13_Python_Extension/python_extension.robot` is an example.
+
+Do not move the text to a `#` comment to get past the rule. Inline comments are for a non-obvious detail of the line they sit on.
+
+robotstatuschecker expectations in a test are not documentation and are allowed, see [Checking what a keyword logs or how a test ends](#checking-what-a-keyword-logs-or-how-a-test-ends).
 
 **Good**
 ```robotframework
