@@ -52,14 +52,14 @@ decision. Move to pytest only a test that checks a Python-only corner, such as a
 argument combination, and shows no usage. A usage that needs a longer explanation belongs on
 robotframework-browser.org, not in more tests.
 
-### No `[Documentation]` in test cases or user keywords
+### No documentation in suites, resource files, test cases or user keywords
 
-Test cases and user keywords in `.robot` and `.resource` files must **not** use `[Documentation]`. `inv lint-robot` checks this with the `no-documentation` rule. When you want to explain something, take the first of these that works:
+Test cases and user keywords must **not** use `[Documentation]`, and `.robot` and `.resource` files must not have `Documentation` in `*** Settings ***`. `inv lint-robot` checks this with the `no-documentation` rule. When you want to explain something, take the first of these that works:
 
 1. The name or the body already tells it: write nothing.
 2. A better name tells it: rename.
 3. It is a fact about behaviour: assert it in the test.
-4. Last resort, a *why* that none of these can carry: keep `[Documentation]` with `# robocop: off=no-documentation` on the line above. `Run Child Suite` in `atest/test/13_Python_Extension/python_extension.robot` is an example.
+4. Last resort, a *why* that none of these can carry: keep the documentation with `# robocop: off=no-documentation` on the line above. In a suite or resource file the *why* concerns the whole file, such as an unusual setup or a dependency on another file, and the comment goes inside `*** Settings ***`; above the section it turns the rule off for the whole file. `atest/test/13_Python_Extension/python_extension.robot` has an example of both.
 
 Do not move the text to a `#` comment to get past the rule. Inline comments are for a non-obvious detail of the line they sit on.
 

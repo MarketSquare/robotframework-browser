@@ -1,6 +1,4 @@
 *** Settings ***
-Documentation    Tests for Show Keyword Banner
-
 Resource         imports.resource
 Library          ${CURDIR}/../../library/banner.py
 

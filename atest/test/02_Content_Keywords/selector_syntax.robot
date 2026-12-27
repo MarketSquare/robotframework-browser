@@ -1,7 +1,4 @@
 *** Settings ***
-Documentation     Browser's own selector syntax on top of Playwright's: `>>>`, a leading
-...               `>>>` and `label=`, and the same characters inside quoted text.
-
 Resource          imports.resource
 
 Suite Setup       New Page    ${ROOT_URL}selector-syntax.html

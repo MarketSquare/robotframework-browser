@@ -1,7 +1,4 @@
 *** Settings ***
-Documentation    Both imports below use exactly the same arguments, so Robot Framework reuses
-...              the very same library instance and only the reported library name differs.
-
 Resource         ../variables.resource
 Library          Browser    &{BROWSER_CONFIG}
 Library          Browser    &{BROWSER_CONFIG}    AS    PW
