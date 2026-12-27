@@ -86,9 +86,14 @@ async function delayedRequestInvalidJsonPost() {
         }),
     );
 }
-function fileUploaded(uploadResultElement: React.RefObject<HTMLElement | null>, event: ChangeEvent<HTMLInputElement>) {
+function fileUploaded(
+    uploadResultElement: React.RefObject<HTMLElement | null>,
+    uploadSizeElement: React.RefObject<HTMLElement | null>,
+    event: ChangeEvent<HTMLInputElement>,
+) {
     const uploadResult = uploadResultElement.current;
-    if (!uploadResult) return;
+    const uploadSize = uploadSizeElement.current;
+    if (!uploadResult || !uploadSize) return;
     const files = event.target.files;
     let fileNames = '';
     if (files) {
@@ -100,8 +105,10 @@ function fileUploaded(uploadResultElement: React.RefObject<HTMLElement | null>, 
             }
         }
         uploadResult.innerHTML = fileNames;
+        uploadSize.innerHTML = Array.from(files, (file) => file.size).join(',');
     } else {
         uploadResult.innerHTML = 'no uploaded file';
+        uploadSize.innerHTML = '';
     }
 }
 
@@ -119,6 +126,7 @@ export default function Site() {
 
     const [submit, setSubmit] = useState(false);
     const uploadResult = React.createRef<HTMLDivElement>();
+    const uploadSize = React.createRef<HTMLDivElement>();
     const promptResult = React.createRef<HTMLDivElement>();
     const networkPinger = React.createRef<HTMLDivElement>();
     const mouseDelayDiv = React.createRef<HTMLDivElement>();
@@ -295,6 +303,7 @@ export default function Site() {
                             </td>
                             <td>
                                 <div id="upload_result" ref={uploadResult} />
+                                <div id="upload_size" ref={uploadSize} />
                             </td>
                         </tr>
                         <tr>
@@ -394,14 +403,14 @@ export default function Site() {
                     type="file"
                     id="file_chooser"
                     name="file_chooser"
-                    onChange={(event) => fileUploaded(uploadResult, event)}
+                    onChange={(event) => fileUploaded(uploadResult, uploadSize, event)}
                 />
                 <input
                     type="file"
                     id="multi_file_chooser"
                     name="multi_file_chooser"
                     multiple
-                    onChange={(event) => fileUploaded(uploadResult, event)}
+                    onChange={(event) => fileUploaded(uploadResult, uploadSize, event)}
                 />
                 <a id="file_download" href="index.js" download="test_download_file.js">
                     Download file{' '}
