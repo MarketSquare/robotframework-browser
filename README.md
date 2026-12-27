@@ -39,7 +39,7 @@ See [Installation without NodeJS](#installation-without-nodejs) for more details
 If BrowserBatteries package is not suitable for you, for some reason, then you need to install NodeJS, install
 [robotframework-browser](https://pypi.org/project/robotframework-browser/)
 and install NodeJS dependencies. See more detail in
-[Installation with NodeJS](#nstallation-with-NodeJS) chapter
+[Installation with NodeJS](#installation-with-nodejs) chapter
 
 ## Installation without NodeJS
 1. Update pip `pip install -U pip` to ensure latest version is used
@@ -59,12 +59,10 @@ From Node side 22, 24 and 26 LTS versions are supported.
 
 Please note that by default Chromium, Firefox and WebKit browser are installed, even those would be already
 installed in the system. The installation size depends on the operating system, but usually is +700Mb.
-It is possible to skip browser binaries installation with `rfbrowser install-browser --skip-browsers`
-or `rfbrowser init --skip-browsers` command, but then user is responsible for Playwright browser binary
-installation. It is possible to install only selected browser binaries by adding
-`chromium`, `firefox` or `webkit` as arguments to init command. Example `rfbrowser init firefox` would install
-only Firefox binaries and `rfbrowser install-browser firefox chromium` would install both Firefox and
-Chromium binaries.
+To skip the browser downloads, run `rfbrowser init --skip-browsers` and install the Playwright browser
+binaries yourself. To install only selected browsers, pass
+`chromium`, `firefox` or `webkit` to `rfbrowser init`. For example, `rfbrowser init firefox` installs only
+Firefox, and `rfbrowser init firefox chromium` installs both Firefox and Chromium.
 
 Or use the
 [docker images](https://github.com/MarketSquare/robotframework-browser/pkgs/container/robotframework-browser%2Frfbrowser-stable)
