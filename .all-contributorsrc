@@ -2042,6 +2042,15 @@
       "contributions": [
         "doc"
       ]
+    },
+    {
+      "login": "jvjithin",
+      "name": "Jithin Vishnu R",
+      "avatar_url": "https://avatars.githubusercontent.com/u/122355887?v=4",
+      "profile": "http://iamjithin.in",
+      "contributions": [
+        "test"
+      ]
     }
   ],
   "contributorsPerLine": 7,
