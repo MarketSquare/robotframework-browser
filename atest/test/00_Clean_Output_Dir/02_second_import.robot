@@ -1,4 +1,5 @@
 *** Settings ***
+# robocop: off=no-documentation
 Documentation
 ...              If Variable \${initial_screenshot} not found, it means 01 failed before it could
 ...              publish the path as global variable. Nothing is wrong in this file; look at 01.

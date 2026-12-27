@@ -1,9 +1,8 @@
 *** Settings ***
-Documentation    Demonstrates the two ways a user's own Python library uses Browser, and pins
-...              what each one gets from Robot Framework. The demonstrations themselves are the
-...              suites and libraries in _child/, which run as child processes because Browser
-...              keeps class level state that every instance in a process shares. The leading
-...              underscore keeps _child/ out of the normal `inv atest` run.
+# robocop: off=no-documentation
+Documentation    The suites in _child/ run as child processes because Browser keeps class level
+...              state that every instance in a process shares. The leading underscore keeps
+...              _child/ out of the normal `inv atest` run.
 
 Resource         ../variables.resource
 Library          Process

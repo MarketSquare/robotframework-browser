@@ -1,4 +1,5 @@
 *** Settings ***
+# robocop: off=no-documentation
 Documentation    Scripted recording sessions. The toolbar's closed shadow root cannot be
 ...              clicked from a test, so commands go through `window.__rfbCommand`, the
 ...              same channel the toolbar uses, and the page is driven by Browser keywords.

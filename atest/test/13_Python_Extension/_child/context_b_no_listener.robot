@@ -1,9 +1,7 @@
 *** Settings ***
-Documentation     Context B without the listener registration. Identical to context_b.robot
-...               except for the library it imports and the two tests that observe the
-...               difference: the test scoped timeout leaks and the page stays open.
-...               Started as a child process by ../python_extension.robot, which asserts the exit
-...               code and inspects this run's output directory. One test is expected to fail.
+# robocop: off=no-documentation
+Documentation     Child process of ../python_extension.robot, which expects one test to fail.
+...               Counterpart of context_b.robot without the listener; keep the two in step.
 
 Library           MyLibraryB_no_listener.py
 
