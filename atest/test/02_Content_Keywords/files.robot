@@ -45,13 +45,17 @@ Upload Many Files
     ...    ${CURDIR}/__init__.robot
     VAR    @{exptected_list} =    __init__.robot    assertions.robot    files.robot    __init__.robot
     Check Upload Result    ${exptected_list}
+    ${init_size} =    Get File Size    ${CURDIR}/__init__.robot
+    ${assertions_size} =    Get File Size    ${CURDIR}/assertions.robot
+    ${files_size} =    Get File Size    ${CURDIR}/files.robot
+    Get Text    id=upload_size    ==    ${init_size},${assertions_size},${files_size},${init_size}
 
 Upload Files And Directories
     New Context
     New Page    ${LOGIN_URL}
     OperatingSystem.Create Directory    ${CURDIR}/tmp_dir
-    OperatingSystem.Create File    ${CURDIR}/tmp_dir/tmp_file1.txt
-    OperatingSystem.Create File    ${CURDIR}/tmp_dir/tmp_file2.txt
+    OperatingSystem.Create File    ${CURDIR}/tmp_dir/tmp_file1.txt    12345
+    OperatingSystem.Create File    ${CURDIR}/tmp_dir/tmp_file2.txt    12345
     OperatingSystem.Create Directory    ${CURDIR}/tmp_dir/not_from_here
     OperatingSystem.Create File    ${CURDIR}/tmp_dir/not_from_here/tmp_file3.txt
     Get Text    id=upload_result    ==    ${EMPTY}
@@ -62,6 +66,8 @@ Upload Files And Directories
     ...    ${CURDIR}/__init__.robot
     VAR    @{exptected_list} =    __init__.robot    tmp_file1.txt    tmp_file2.txt    __init__.robot
     Check Upload Result    ${exptected_list}
+    ${init_size} =    Get File Size    ${CURDIR}/__init__.robot
+    Get Text    id=upload_size    ==    ${init_size},5,5,${init_size}
     [Teardown]    OperatingSystem.Remove Directory    ${CURDIR}/tmp_dir    recursive=True
 
 Upload File As Buffer
@@ -71,6 +77,7 @@ Upload File As Buffer
     VAR    &{buffer} =    name=not_here.txt    mimeType=text/plain    buffer=${text}
     Upload File By Selector    id=file_chooser    ${buffer}
     Get Text    id=upload_result    ==    not_here.txt
+    Get Text    id=upload_size    validate    int(value) == len($text)
 
 Upload Large File As Buffer
     New Context
@@ -81,6 +88,7 @@ Upload Large File As Buffer
     VAR    &{buffer} =    name=large_not_here.txt    mimeType=text/plain    buffer=${text}
     Upload File By Selector    id=file_chooser    ${buffer}
     Get Text    id=upload_result    ==    large_not_here.txt
+    Get Text    id=upload_size    validate    int(value) == len($text)
     [Teardown]    Remove File    ${CURDIR}/${file_name}
 
 Upload File With Different Name
@@ -396,6 +404,8 @@ Upload Named File
     Get Text    \#upload_result    ==    ${EMPTY}
     Upload File By Selector    \#file_chooser    ${CURDIR}/${file_name}
     Get Text    \#upload_result    ==    ${file_name}
+    ${size} =    Get File Size    ${CURDIR}/${file_name}
+    Get Text    \#upload_size    validate    int(value) == ${size}
 
 Check Upload Result
     [Arguments]    ${expected}
