@@ -40,7 +40,7 @@
   "dependencies": {
     "@bufbuild/protobuf": "^2.17.0",
     "@grpc/grpc-js": "^1.14.7",
-    "monocart-coverage-reports": "^3.3.2",
+    "monocart-coverage-reports": "^3.3.3",
     "pino": "^10.4.0",
     "playwright": "^1.66.1",
     "strip-comments": "^2.0.1",
