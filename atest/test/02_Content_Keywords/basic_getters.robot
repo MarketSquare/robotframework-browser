@@ -183,6 +183,26 @@ Get Element Width And Height
 Get Page Source
     Get Page Source    contains    <title>Login Page</title>
 
+Get Page Source Open Shadow DOM
+    New Page    ${WEBCOMPONENT_PAGE}
+    Get Page Source    not contains    id="inside"
+    Get Page Source    not contains    <template shadowrootmode="open">
+    Get Page Source    contains    <template shadowrootmode="open">    include_shadow=${True}
+    Get Page Source    contains    id="inside"    include_shadow=${True}
+
+Get Page Source Closed Shadow DOM Not Included
+    New Page    ${WEBCOMPONENT_PAGE}
+    Evaluate JavaScript    ${None}
+    ...    () => {
+    ...    const host = document.createElement('div');
+    ...    host.id = 'closed-shadow-host';
+    ...    document.body.appendChild(host);
+    ...    const shadow = host.attachShadow({ mode: 'closed' });
+    ...    shadow.innerHTML = '<span>Closed Shadow Secret</span>';
+    ...    }
+    Get Page Source    not contains    Closed Shadow Secret    include_shadow=${True}
+    Get Page Source    contains    id="closed-shadow-host"    include_shadow=${True}
+
 Get Page Source Large Content
     Evaluate JavaScript    # robocop: fmt: off=NormalizeSeparators
     ...    ${None}

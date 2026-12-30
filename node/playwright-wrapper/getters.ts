@@ -377,8 +377,8 @@ export async function getBoundingBox(
     return jsonResponse(JSON.stringify(boundingBox), 'Got bounding box successfully.');
 }
 
-export async function getPageSource(page: Page): Promise<pb.Response_Json[]> {
-    const result = await page.content();
+export async function getPageSource(page: Page, includeShadow = false): Promise<pb.Response_Json[]> {
+    const result = includeShadow ? await page.content({ includeShadow: true }) : await page.content();
     logger.info(result);
     const body = JSON.stringify(result);
     const responseChunks = [];

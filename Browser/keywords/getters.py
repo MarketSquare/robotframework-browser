@@ -191,6 +191,8 @@ class Getters(LibraryComponent):
         assertion_operator: AssertionOperator | None = None,
         assertion_expected: Any | None = None,
         message: str | None = None,
+        *,
+        include_shadow: bool = False,
     ) -> str | dict | tuple:
         """Gets the page's HTML source as a string.
 
@@ -199,20 +201,25 @@ class Getters(LibraryComponent):
                 None.
           - ``assertion_expected``: Expected value for the state
           - ``message``: overrides the default error message for assertion.
+          - ``include_shadow``: When ``True``, open shadow roots are serialized as
+                ``<template shadowrootmode="open">`` elements inside their host
+                elements. Closed shadow roots are never included. Defaults to ``False``.
 
         Optionally does a string assertion. See `Assertions` for further details for
         the assertion arguments. By default assertion is not done.
 
-        If the HTML of a single element is needed, use `Get Property` instead.
+        If the HTML of a single element is needed, use `Get Property` instead. Shadow
+        DOM content is not included in element ``innerHTML`` or ``outerHTML``.
         Example:
         | ${html1} =    `Get Property`    ${selector}    innerHTML
         | ${html2} =    `Get Property`    ${selector}    outerHTML
+        | ${source} =    `Get Page Source`    include_shadow=True
 
         [https://forum.robotframework.org/t//4275|Comment >>]
         """
         body_parts: list[str] = []
         with self.playwright.grpc_channel() as stub:
-            for response in stub.GetPageSource(Request().Empty()):
+            for response in stub.GetPageSource(Request().Bool(value=include_shadow)):
                 body_parts.append(response.bodyPart)
                 logger.debug(response.log)
             value = json.loads("".join(body_parts))
