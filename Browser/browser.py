@@ -1255,6 +1255,11 @@ def {name}(self, {", ".join(argument_names_and_default_values_texts)}):
         if self._full_trace_group_opened and self._full_trace_group_opened.pop():
             self._playwright_state.close_trace_group()
 
+    def _wait_before_presenter_auto_close(self) -> None:
+        if self.presenter_mode:
+            logger.trace("Presenter mode: Wait for 5 seconds before pruning pages")
+            time.sleep(5.0)
+
     def _end_test(self, name, attrs):
         self._remove_from_scope_stack(attrs["id"])
         self.current_test_id = None
@@ -1266,9 +1271,7 @@ def {name}(self, {", ".join(argument_names_and_default_values_texts)}):
             self.wait_for_all_promises()
         self._playwright_state.stop_traces_of_scope(attrs["id"], attrs["status"])
         if self._auto_closing_level == AutoClosingLevel.TEST:
-            if self.presenter_mode:
-                logger.trace("Presenter mode: Wait for 5 seconds before pruning pages")
-                time.sleep(5.0)
+            self._wait_before_presenter_auto_close()
             self.execute_auto_closing(name, attrs, "Test", attrs["status"])
 
     def _end_suite(self, name, attrs):
@@ -1278,6 +1281,8 @@ def {name}(self, {", ".join(argument_names_and_default_values_texts)}):
         self._playwright_state.set_rf_context(**self._rf_context.context())
         self._playwright_state.stop_traces_of_scope(attrs["id"], attrs["status"])
         if self._auto_closing_level in [AutoClosingLevel.TEST, AutoClosingLevel.SUITE]:
+            if self._auto_closing_level == AutoClosingLevel.SUITE:
+                self._wait_before_presenter_auto_close()
             self.execute_auto_closing(name, attrs, "Suite", attrs["status"])
 
     def saves_trace_at_scope_end(self, status: str) -> bool:
