@@ -185,15 +185,18 @@ def clean(c):
 
 
 @task
-def run_test_app(c: Context, build=False):
+def run_test_app(c: Context, build=False, theme=None):
     """Run the Test App in the foreground.
 
     Args:
         build: Build the Test App first.
+        theme: Dress every page in a theme from node/dynamic-test-app/theme, for example
+            ``rfb``. Acceptance tests always run without one.
     """
     if build:
         create_test_app(c)
-    c.run("node node/dynamic-test-app/dist/server.js")
+    theme_option = f" --theme {theme}" if theme else ""
+    c.run(f"node node/dynamic-test-app/dist/server.js{theme_option}")
 
 
 # TODO: should this depend on `create_test_app` ?

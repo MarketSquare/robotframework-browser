@@ -6,6 +6,7 @@ import morgan from 'morgan';
 import * as path from 'path';
 
 import { registerHttpTestRoutes } from './http-test';
+import { registerTheme } from './theme';
 
 const app = express.default();
 
@@ -26,9 +27,6 @@ app.use(
         }),
     ),
 );
-registerHttpTestRoutes(app, logJson, path.join(__dirname, '..', 'static', 'http-fixtures'));
-app.use(express.json());
-
 const program = new Command();
 program
     .option('-p, --port <number>', 'port number', '7272')
@@ -42,7 +40,8 @@ program
         '-i, --instance-id <id>',
         'unique id echoed by /health, used by the test harness to verify server identity',
         '',
-    );
+    )
+    .option('--theme <name>', 'dresses every HTML page in the theme ../theme/<name>.css; off by default');
 
 program.parse(process.argv);
 const options = program.opts();
@@ -55,6 +54,13 @@ const passphrase = options.passphrase;
 const certificateAuthority = options.certificateAuthority;
 const mutualTls: boolean = options.mutualTls;
 const instanceId: string = options.instanceId;
+
+if (options.theme) {
+    const appRoot = path.join(__dirname, '..');
+    registerTheme(app, options.theme, [appRoot, path.join(appRoot, 'static')], path.join(appRoot, 'theme'));
+}
+registerHttpTestRoutes(app, logJson, path.join(__dirname, '..', 'static', 'http-fixtures'));
+app.use(express.json());
 
 app.set('etag', false);
 
