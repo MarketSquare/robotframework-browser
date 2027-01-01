@@ -323,9 +323,9 @@ export class PlaywrightServer {
     getBoundingBox = this.wrapping(getters.getBoundingBox);
     ariaSnapShot = this.wrappingStatePage(getters.getAriaSnapshot);
 
-    async getPageSource(call: ServerWritableStream<pb.Request_Empty, pb.Response_Json>): Promise<void> {
+    async getPageSource(call: ServerWritableStream<pb.Request_Bool, pb.Response_Json>): Promise<void> {
         try {
-            const results = await getters.getPageSource(this.getActivePage(call));
+            const results = await getters.getPageSource(this.getActivePage(call), call.request.value);
             for (const result of results) {
                 call.write(result);
             }

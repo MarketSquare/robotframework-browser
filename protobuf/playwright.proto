@@ -733,7 +733,7 @@ service  Playwright {
   /* Returns current playwright page url*/
   rpc GetUrl(Request.Empty) returns (Response.String);
   /* Gets page HTML code as a stream of Response.Json messages, with the source split into chunks via bodyPart */
-  rpc GetPageSource(Request.Empty) returns (stream Response.Json);
+  rpc GetPageSource(Request.Bool) returns (stream Response.Json);
   /* Inputs a list of keypresses to element specified by selector */
   rpc Press(Request.PressKeys) returns (Response.Empty);
   /* Gets the Select element specified by selector and returns the contents */

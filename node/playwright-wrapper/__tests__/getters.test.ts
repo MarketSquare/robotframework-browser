@@ -2,7 +2,7 @@
 
 import { beforeEach, describe, expect, it } from '@jest/globals';
 
-import { getElementStates, getText } from '../getters';
+import { getElementStates, getPageSource, getText } from '../getters';
 
 // Mock playwright-invoke so findLocator returns our controlled mock locator
 jest.mock('../playwright-invoke', () => ({
@@ -411,5 +411,21 @@ describe('getText', () => {
                 'element detached',
             );
         });
+    });
+});
+
+describe('getPageSource', () => {
+    it('passes includeShadow true to page.content', async () => {
+        const content = jest.fn().mockResolvedValue('<html></html>');
+        const page = { content } as any;
+        await getPageSource(page, true);
+        expect(content).toHaveBeenCalledWith({ includeShadow: true });
+    });
+
+    it('does not pass includeShadow when false', async () => {
+        const content = jest.fn().mockResolvedValue('<html></html>');
+        const page = { content } as any;
+        await getPageSource(page, false);
+        expect(content).toHaveBeenCalledWith();
     });
 });
