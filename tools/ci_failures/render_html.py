@@ -12,6 +12,7 @@ encoding.
 """
 
 import html
+import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -155,7 +156,7 @@ def _cause_html(cause: KnownCause | None) -> str:
     reader should do with the rest: an explained group does not want
     re-investigating, it wants its fix verified.
     """
-    if not cause or not cause.cause:
+    if not cause or not (cause.cause or cause.fixed_by):
         return ""
     bits = []
     if cause.reference:
@@ -171,7 +172,7 @@ def _cause_html(cause: KnownCause | None) -> str:
     tail = f'<div class="ref">{" &middot; ".join(bits)}</div>' if bits else ""
     return (
         f'<div class="cause"><div class="hd">known cause</div>'
-        f"{_e(cause.cause)}{tail}</div>"
+        f"{_e(cause.cause or 'no cause recorded')}{tail}</div>"
     )
 
 
@@ -374,7 +375,9 @@ def _subject(entry: Entry) -> str:
 def _suite_and_name(entry: Entry) -> tuple[str, str]:
     """A Subject's full name in two: what it is in, with its dot, and its own."""
     if isinstance(entry, FixtureEntry):
-        own = entry.suite.rpartition(".")[2]
+        # Nothing stores a suite's own name, and "Suite 1.1" holds a dot. One
+        # between two digits is taken to be part of the name.
+        own = re.split(r"(?<!\d)\.|\.(?!\d)", entry.suite)[-1]
     else:
         own = entry.name
     return _subject(entry).removesuffix(own), own
@@ -461,12 +464,14 @@ def _error_detail_html(index: int, entry: Entry) -> str:
         if isinstance(entry, FixtureEntry)
         else ""
     )
-    body = (
-        _cause_html(entry.known_cause)
-        + marked
+    counted = (
+        marked
         + _variants_html(entry.signature_variants)
         + _messages_html(entry.raw_messages)
     )
+    # The Report does not hold these per Platform, so they are labelled instead.
+    note = '<div class="every-platform" hidden>The counts below are of every platform.</div>'
+    body = _cause_html(entry.known_cause) + (note + counted if counted else "")
     return f'<div class="error-detail" data-error="{index}" hidden>{body}</div>\n'
 
 
@@ -572,8 +577,8 @@ def _panel_html(index: int, errors: list[Entry]) -> str:
 _FILTERS = """<form class="filters">
 <select name="status" aria-label="Status"><option value="open">Not resolved</option><option value="fixed">Fix merged, not verified</option><option value="verified">Fix verified</option><option value="">Any status</option></select>
 <select name="platform" aria-label="Platform"><option value="">Any platform</option>{platforms}</select>
-<select name="days" aria-label="Last seen"><option value="">Any time</option><option value="7">In the last 7 days of data</option><option value="14">In the last 14 days of data</option><option value="30">In the last 30 days of data</option></select>
-<label><input type="checkbox" name="repeated"> Hide one-time failures</label>
+<select name="days" aria-label="Last seen"><option value="">Any time</option><option value="7">Seen in the last 7 days of data</option><option value="14">Seen in the last 14 days of data</option><option value="30">Seen in the last 30 days of data</option></select>
+<label><input type="checkbox" name="repeated"> <span class="once"></span></label>
 <input type="search" name="search" placeholder="Search error, test, keyword" aria-label="Search">
 <select name="sort" aria-label="Order"><option value="count">Most failures first</option><option value="last">Latest first</option></select>
 <span class="summary" role="status"></span>
@@ -584,7 +589,7 @@ def _failures_html(report: Report) -> str:
     """The list on the left, the chosen Subject on the right.
 
     Everything is in the page and page.js decides what is hidden. The counts are
-    written there too: they are of the errors the filters leave, and a number
+    written there too: they are of the failures the filters leave, and a number
     written here as well would be a second author of it.
     """
     subjects = _by_subject(report)

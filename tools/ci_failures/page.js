@@ -10,6 +10,8 @@
   const plural = (count, noun) => `${count} ${noun}${count === 1 ? "" : "s"}`;
   const percent = (part, whole) =>
     `${((whole ? part / whole : 0) * 100).toFixed(1)}%`;
+  // Failures are in the page newest first.
+  const lastDay = (failures) => (failures[0]?.at ?? "").slice(0, 10);
   const total = (values) => values.reduce((sum, value) => sum + value, 0);
 
   const subjects = [...list.children].map((item) => {
@@ -33,18 +35,18 @@
   });
   let current = null;
 
-  // Each filter narrows the same set, so that a count is always of the failures
-  // on show. `everywhere` is before the platform is: the bars compare platforms.
+  // Status and platform narrow the failures counted and shown. The other filters
+  // only choose which rows are listed, in `matches`.
   function narrow(subject) {
     const { status, platform } = filters.elements;
     const errors = subject.errors.filter(
       (row) => !status.value || row.dataset.status === status.value,
     );
     const ids = new Set(errors.map((row) => row.dataset.error));
-    subject.everywhere = subject.failures.filter((failure) =>
+    subject.onAnyPlatform = subject.failures.filter((failure) =>
       ids.has(failure.error),
     );
-    subject.counted = subject.everywhere.filter(
+    subject.counted = subject.onAnyPlatform.filter(
       (failure) => !platform.value || failure.platform === platform.value,
     );
     subject.errorsShown = errors.filter(
@@ -71,7 +73,10 @@
   }
 
   function filter() {
-    const { days, sort } = filters.elements;
+    const { days, sort, platform } = filters.elements;
+    filters.querySelector(".once").textContent =
+      "Hide one-time failures" +
+      (platform.value ? ` on ${platform.value}` : "");
     const cutoff = days.value
       ? new Date(new Date(root.dataset.until) - days.value * DAY).toISOString()
       : "";
@@ -83,7 +88,7 @@
       };
       write(".n", subject.counted.length);
       write(".errors", plural(subject.errorsShown.length, "error"));
-      write(".last", subject.last.slice(0, 10));
+      write(".last", lastDay(subject.counted));
     }
 
     const byCount = (a, b) => b.counted.length - a.counted.length;
@@ -94,7 +99,9 @@
     list.append(...subjects.map((subject) => subject.item));
 
     const shown = subjects.filter((subject) => !subject.item.hidden);
-    const candidates = subjects.filter((subject) => subject.everywhere.length);
+    const candidates = subjects.filter(
+      (subject) => subject.onAnyPlatform.length,
+    );
     filters.querySelector(".summary").textContent =
       `${shown.length} of ${candidates.length} tests and suites, ` +
       plural(total(shown.map((subject) => subject.counted.length)), "failure");
@@ -115,9 +122,7 @@
     if (!subject.errorsShown.includes(subject.picked)) subject.picked = null;
     const several = subject.errorsShown.length > 1;
     const only = subject.picked ?? (several ? null : subject.errorsShown[0]);
-    const visible = subject.counted.filter(
-      (failure) => !only || failure.error === only.dataset.error,
-    );
+    const visible = only ? failuresOf(subject, only) : subject.counted;
     if (!visible.includes(subject.shown)) subject.shown = visible[0];
 
     subject.panel.querySelector(".hint").hidden = !several;
@@ -126,11 +131,10 @@
       row.setAttribute("aria-selected", row === subject.picked);
       const failures = failuresOf(subject, row);
       row.querySelector(".n").textContent = failures.length;
-      row.querySelector(".date").textContent = (failures[0]?.at ?? "").slice(
-        0,
-        10,
-      );
+      row.querySelector(".date").textContent = lastDay(failures);
     }
+    for (const note of subject.panel.querySelectorAll(".every-platform"))
+      note.hidden = !filters.elements.platform.value;
     for (const detail of subject.details)
       detail.hidden = detail.dataset.error !== only?.dataset.error;
     for (const failure of subject.failures) {
@@ -145,11 +149,11 @@
   }
 
   function measure(subject) {
-    const { unit, firstRan, ...whole } = subject.panel.dataset;
+    const { unit, firstRan } = subject.panel.dataset;
     const platform = filters.elements.platform.value;
     const bars = [...subject.panel.querySelectorAll(".platform")];
     const chosen = bars.find((bar) => bar.dataset.platform === platform);
-    const ran = (chosen ?? { dataset: whole }).dataset.ran;
+    const ran = (chosen ?? subject.panel).dataset.ran;
     const count = subject.counted.length;
     const element = (tag, className, text) =>
       Object.assign(document.createElement(tag), {
@@ -180,13 +184,13 @@
     subject.panel.querySelector(".magnitude").replaceChildren(...lines);
 
     const broke = (bar) =>
-      subject.everywhere.filter(
+      subject.onAnyPlatform.filter(
         (failure) => failure.platform === bar.dataset.platform,
       ).length;
     for (const bar of bars) {
       bar.querySelector(".fill").style.width = percent(
         broke(bar),
-        subject.everywhere.length,
+        subject.onAnyPlatform.length,
       );
       bar.querySelector(".tally").textContent =
         `${broke(bar)} of ${bar.dataset.ran}`;
@@ -200,7 +204,7 @@
     if (!row || !current) return;
     if (row.classList.contains("failure-row")) {
       current.shown = current.failures.find((failure) => failure.row === row);
-    } else if (current.errorsShown.length > 1) {
+    } else if (current.picked || current.errorsShown.length > 1) {
       current.picked = current.picked === row ? null : row;
       current.shown = null;
     }

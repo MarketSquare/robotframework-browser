@@ -22,13 +22,14 @@ CAME_BACK = "Port in use"
 
 
 def _failure(test: str, signature: str, sha: str, **extra) -> dict:
-    suite = ".".join(test.split(".")[:2])
+    suite = extra.get("owner") or ".".join(test.split(".")[:2])
     return {
         "test": test,
         "suite": suite,
         "name": test.removeprefix(f"{suite}."),
         "status": "FAIL",
         "signature": signature,
+        "message": signature,
         "sha": sha,
         "logs": [("FAIL", "Click", f"{signature} in {sha}")],
         **extra,
@@ -47,11 +48,11 @@ RESULTS = [
     _failure(UPLOAD, CAME_BACK, "sha10", platform="linux"),
     _failure(RARE, "<b>odd</b> & rare", "sha1"),
     _failure(
-        "Test.Db.Reads",
+        "Test.Db 1.Db 1.1.Reads",
         "No database",
         "sha2",
         scope="suite_setup",
-        owner="Test.Db",
+        owner="Test.Db 1.Db 1.1",
     ),
 ]
 KNOWN = [
@@ -116,7 +117,7 @@ def test_it_opens_on_what_is_not_resolved_one_row_per_test(page):
     assert _listed(page) == [
         ("Upload Works", "2"),
         ("Login Works", "2"),
-        ("Db", "1"),
+        ("Db 1.1", "1"),
         ("Saves Log.html File", "1"),
     ]
     assert _texts(page, ".summary") == ["4 of 4 tests and suites, 6 failures"]
@@ -154,23 +155,63 @@ def test_platform_counts_are_of_the_errors_shown(page):
     assert _texts(page, ".magnitude")[0].split("\n")[:2] == ["2 / 13", "15.4% of runs"]
 
 
-def test_a_platform_narrows_the_failures_counted_and_shown(page):
+@pytest.fixture
+def on_darwin(page):
     _choose(page, "status", "")
     _choose(page, "platform", "darwin")
+    return page
 
-    assert _listed(page) == [("Login Works", "1")]
-    assert _texts(page, ".summary") == ["1 of 5 tests and suites, 1 failure"]
-    assert _texts(page, ".error-row .signature") == [FIXED]
-    assert len(_texts(page, ".failure-row")) == 1
-    assert _texts(page, ".magnitude")[0].split("\n") == [
+
+def test_a_platform_narrows_the_list(on_darwin):
+    assert _listed(on_darwin) == [("Login Works", "1")]
+    assert _texts(on_darwin, ".summary") == ["1 of 5 tests and suites, 1 failure"]
+
+
+def test_a_platform_narrows_the_errors_and_failures(on_darwin):
+    assert _texts(on_darwin, ".error-row .signature") == [FIXED]
+    assert len(_texts(on_darwin, ".failure-row")) == 1
+
+
+def test_a_platform_is_the_denominator_while_the_bars_compare_them_all(on_darwin):
+    assert _texts(on_darwin, ".magnitude")[0].split("\n") == [
         "1 / 1",
         "100.0% of runs on darwin",
     ]
-    assert _texts(page, ".platform") == [
+    assert _texts(on_darwin, ".platform") == [
         "win32\n2 of 2",
         "darwin\n1 of 1",
         "linux\n0 of 10",
     ]
+
+
+def test_counts_a_platform_does_not_narrow_say_so(on_darwin):
+    assert _texts(on_darwin, ".every-platform") == [
+        "The counts below are of every platform."
+    ]
+    assert _texts(on_darwin, ".once") == ["Hide one-time failures on darwin"]
+
+    _choose(on_darwin, "platform", "")
+    on_darwin.click(f".error-row:has-text('{FIXED}')")
+    assert _texts(on_darwin, ".every-platform") == []
+    assert _texts(on_darwin, ".once") == ["Hide one-time failures"]
+
+
+def test_a_picked_error_can_be_let_go_when_a_filter_leaves_only_it(page):
+    _choose(page, "status", "")
+    _open(page, "Login Works")
+    page.click(f".error-row:has-text('{FIXED}')")
+    _choose(page, "platform", "darwin")
+    assert _texts(page, ".tally-of-failures") == ["1 failure of the selected error"]
+
+    page.click(f".error-row:has-text('{FIXED}')")
+    assert _texts(page, ".tally-of-failures") == ["1 failure"]
+
+
+def test_a_fix_recorded_without_a_cause_is_still_named(page):
+    _choose(page, "status", "fixed")
+    _open(page, "Stalls")
+
+    assert "fixed by fed" in _texts(page, ".cause")[0]
 
 
 def test_filters_apply_to_the_same_failures(page):
@@ -228,14 +269,11 @@ def test_search_reads_names_and_errors_and_says_when_nothing_matches(page):
 
 
 def test_latest_first_sorts_by_the_last_failure(page):
-    _choose(page, "sort", "last")
+    _choose(page, "status", "")
+    assert [name for name, _ in _listed(page)][:2] == ["Login Works", "Upload Works"]
 
-    assert [name for name, _ in _listed(page)] == [
-        "Upload Works",
-        "Login Works",
-        "Db",
-        "Saves Log.html File",
-    ]
+    _choose(page, "sort", "last")
+    assert [name for name, _ in _listed(page)][:2] == ["Upload Works", "Login Works"]
 
 
 def test_a_broken_fixture_is_listed_with_the_tests_and_counts_suite_runs(page):
