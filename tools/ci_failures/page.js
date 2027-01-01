@@ -19,7 +19,7 @@
       item,
       panel,
       errors: [...panel.querySelectorAll(".error-row")],
-      about: [...panel.querySelectorAll(".about")],
+      details: [...panel.querySelectorAll(".error-detail")],
       failures: [...panel.querySelectorAll(".failure-row")].map(
         (row, index) => ({
           row,
@@ -33,47 +33,60 @@
   });
   let current = null;
 
+  // Each filter narrows the same set, so that a count is always of the failures
+  // on show. `everywhere` is before the platform is: the bars compare platforms.
+  function narrow(subject) {
+    const { status, platform } = filters.elements;
+    const errors = subject.errors.filter(
+      (row) => !status.value || row.dataset.status === status.value,
+    );
+    const ids = new Set(errors.map((row) => row.dataset.error));
+    subject.everywhere = subject.failures.filter((failure) =>
+      ids.has(failure.error),
+    );
+    subject.counted = subject.everywhere.filter(
+      (failure) => !platform.value || failure.platform === platform.value,
+    );
+    subject.errorsShown = errors.filter(
+      (row) => failuresOf(subject, row).length,
+    );
+    subject.last = subject.counted[0]?.at ?? "";
+  }
+
+  function failuresOf(subject, row) {
+    return subject.counted.filter(
+      (failure) => failure.error === row.dataset.error,
+    );
+  }
+
   function matches(subject, cutoff) {
-    const { platform, repeated, search } = filters.elements;
+    const { repeated, search } = filters.elements;
     const wanted = search.value.trim().toLowerCase();
     return (
-      subject.left.length > 0 &&
-      (!platform.value ||
-        subject.left.some((failure) => failure.platform === platform.value)) &&
+      subject.counted.length > (repeated.checked ? 1 : 0) &&
       subject.last >= cutoff &&
-      !(repeated.checked && subject.left.length < 2) &&
       (subject.item.dataset.search.includes(wanted) ||
-        subject.open.some((row) => row.dataset.search.includes(wanted)))
+        subject.errorsShown.some((row) => row.dataset.search.includes(wanted)))
     );
   }
 
   function filter() {
-    const { status, days, sort } = filters.elements;
+    const { days, sort } = filters.elements;
     const cutoff = days.value
       ? new Date(new Date(root.dataset.until) - days.value * DAY).toISOString()
       : "";
     for (const subject of subjects) {
-      subject.open = subject.errors.filter(
-        (row) => !status.value || row.dataset.status === status.value,
-      );
-      const open = new Set(subject.open.map((row) => row.dataset.error));
-      subject.left = subject.failures.filter((failure) =>
-        open.has(failure.error),
-      );
-      subject.last = subject.left[0]?.at ?? "";
+      narrow(subject);
       subject.item.hidden = !matches(subject, cutoff);
-      subject.item.querySelector(".n").textContent = subject.left.length;
-      subject.item.querySelector(".errors").textContent = plural(
-        subject.open.length,
-        "error",
-      );
-      subject.item.querySelector(".last").textContent = subject.last.slice(
-        0,
-        10,
-      );
+      const write = (part, text) => {
+        subject.item.querySelector(part).textContent = text;
+      };
+      write(".n", subject.counted.length);
+      write(".errors", plural(subject.errorsShown.length, "error"));
+      write(".last", subject.last.slice(0, 10));
     }
 
-    const byCount = (a, b) => b.left.length - a.left.length;
+    const byCount = (a, b) => b.counted.length - a.counted.length;
     const byLast = (a, b) => b.last.localeCompare(a.last);
     const [first, second] =
       sort.value === "last" ? [byLast, byCount] : [byCount, byLast];
@@ -81,10 +94,10 @@
     list.append(...subjects.map((subject) => subject.item));
 
     const shown = subjects.filter((subject) => !subject.item.hidden);
-    const candidates = subjects.filter((subject) => subject.open.length);
+    const candidates = subjects.filter((subject) => subject.everywhere.length);
     filters.querySelector(".summary").textContent =
       `${shown.length} of ${candidates.length} tests and suites, ` +
-      plural(total(shown.map((subject) => subject.left.length)), "failure");
+      plural(total(shown.map((subject) => subject.counted.length)), "failure");
     root.querySelector(".nothing").hidden = shown.length > 0;
     open(shown.includes(current) ? current : shown[0]);
   }
@@ -99,21 +112,27 @@
   }
 
   function draw(subject) {
-    if (!subject.open.includes(subject.picked)) subject.picked = null;
-    const several = subject.open.length > 1;
-    const only = subject.picked ?? (several ? null : subject.open[0]);
-    const visible = subject.left.filter(
+    if (!subject.errorsShown.includes(subject.picked)) subject.picked = null;
+    const several = subject.errorsShown.length > 1;
+    const only = subject.picked ?? (several ? null : subject.errorsShown[0]);
+    const visible = subject.counted.filter(
       (failure) => !only || failure.error === only.dataset.error,
     );
     if (!visible.includes(subject.shown)) subject.shown = visible[0];
 
     subject.panel.querySelector(".hint").hidden = !several;
     for (const row of subject.errors) {
-      row.hidden = !subject.open.includes(row);
+      row.hidden = !subject.errorsShown.includes(row);
       row.setAttribute("aria-selected", row === subject.picked);
+      const failures = failuresOf(subject, row);
+      row.querySelector(".n").textContent = failures.length;
+      row.querySelector(".date").textContent = (failures[0]?.at ?? "").slice(
+        0,
+        10,
+      );
     }
-    for (const about of subject.about)
-      about.hidden = about.dataset.error !== only?.dataset.error;
+    for (const detail of subject.details)
+      detail.hidden = detail.dataset.error !== only?.dataset.error;
     for (const failure of subject.failures) {
       failure.row.hidden = !visible.includes(failure);
       failure.row.setAttribute("aria-selected", failure === subject.shown);
@@ -126,26 +145,33 @@
   }
 
   function measure(subject) {
-    const { ran, unit, firstRan } = subject.panel.dataset;
-    const count = subject.left.length;
-    const element = (className, text) =>
-      Object.assign(document.createElement("div"), {
+    const { unit, firstRan, ...whole } = subject.panel.dataset;
+    const platform = filters.elements.platform.value;
+    const bars = [...subject.panel.querySelectorAll(".platform")];
+    const chosen = bars.find((bar) => bar.dataset.platform === platform);
+    const ran = (chosen ?? { dataset: whole }).dataset.ran;
+    const count = subject.counted.length;
+    const element = (tag, className, text) =>
+      Object.assign(document.createElement(tag), {
         className,
         textContent: text,
       });
-    const headline = element("count", count);
-    headline.append(
-      Object.assign(element("of", ` / ${ran}`), { style: "display: inline" }),
-    );
+    const headline = element("div", "count", count);
+    headline.append(element("span", "of", ` / ${ran}`));
+    const where = platform ? ` on ${platform}` : "";
     const lines = [
       headline,
-      element("rate", `${percent(count, ran)} of ${unit}`),
+      element("div", "rate", `${percent(count, ran)} of ${unit}${where}`),
     ];
     // Only where a re-run moved the denominator; otherwise it is the same number.
-    if (Number(firstRan) < Number(ran)) {
-      const first = total(subject.open.map((row) => Number(row.dataset.first)));
+    // The Report has no first attempts per platform.
+    if (!platform && Number(firstRan) < Number(ran)) {
+      const first = total(
+        subject.errorsShown.map((row) => Number(row.dataset.first)),
+      );
       lines.push(
         element(
+          "div",
           "first",
           `${first} / ${firstRan} on first attempts (${percent(first, firstRan)})`,
         ),
@@ -153,17 +179,20 @@
     }
     subject.panel.querySelector(".magnitude").replaceChildren(...lines);
 
-    const rows = [...subject.panel.querySelectorAll(".platform")].map((row) => {
-      const broke = subject.left.filter(
-        (failure) => failure.platform === row.dataset.platform,
+    const broke = (bar) =>
+      subject.everywhere.filter(
+        (failure) => failure.platform === bar.dataset.platform,
+      ).length;
+    for (const bar of bars) {
+      bar.querySelector(".fill").style.width = percent(
+        broke(bar),
+        subject.everywhere.length,
       );
-      row.querySelector(".fill").style.width = percent(broke.length, count);
-      row.querySelector(".tally").textContent =
-        `${broke.length} of ${row.dataset.ran}`;
-      return { row, broke: broke.length };
-    });
-    rows.sort((a, b) => b.broke - a.broke);
-    rows[0]?.row.parentElement.prepend(...rows.map(({ row }) => row));
+      bar.querySelector(".tally").textContent =
+        `${broke(bar)} of ${bar.dataset.ran}`;
+    }
+    bars.sort((a, b) => broke(b) - broke(a));
+    bars[0]?.parentElement.prepend(...bars);
   }
 
   function choose(target) {
@@ -171,7 +200,7 @@
     if (!row || !current) return;
     if (row.classList.contains("failure-row")) {
       current.shown = current.failures.find((failure) => failure.row === row);
-    } else if (current.open.length > 1) {
+    } else if (current.errorsShown.length > 1) {
       current.picked = current.picked === row ? null : row;
       current.shown = null;
     }

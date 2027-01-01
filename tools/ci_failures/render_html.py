@@ -1,9 +1,10 @@
 """The Report as a page, for someone who will scan it and follow a link.
 
 A Rendering, like `render_json`: it formats what `report.build` produced and
-never asks the database anything of its own. What it decides is presentation -
-which lines sit behind a disclosure, how many occurrences are shown before the
-rest are counted instead - never what the numbers are.
+never asks the database anything of its own. What it decides is presentation:
+which lines sit behind a disclosure, and which errors are in view. `page.js`
+counts the Occurrences in view again for the filters its reader sets, from the
+Report's own and over the Report's own denominators.
 
 Everything here is ASCII with the rest as numeric character references: test
 names and error messages are arbitrary text, and the page cannot declare its own
@@ -334,20 +335,21 @@ def _status(entry: Entry) -> _Status:
     """Resolved is a merged fix, which is what `fixed_by` records.
 
     Except where a Verified error has an Occurrence after the day it was
-    Verified: that fix did not hold, and filing it under resolved would hide the
-    one failure the reader most needs to see.
+    Verified, which filing under resolved would hide. Whether the fix did not
+    hold is not said here: that is asked of git, by `verify.py`.
     """
     cause = entry.known_cause
-    if not cause or not cause.cause:
-        return _Status("open", "")
-    if not cause.fixed_by:
-        return _Status("open", "known cause")
+    if not cause or not cause.fixed_by:
+        return _Status("open", "known cause" if cause and cause.cause else "")
     if not cause.fix_verified:
         return _Status("fixed", "fix merged")
-    newest = max((o.at or "" for o in entry.occurrences), default="")
-    if newest[:10] > cause.fix_verified:
-        return _Status("open", "came back")
+    if _last_seen(entry) > cause.fix_verified:
+        return _Status("open", "failed since")
     return _Status("verified", "fix verified")
+
+
+def _last_seen(entry: Entry) -> str:
+    return max((o.at or "" for o in entry.occurrences), default="")[:10]
 
 
 def _by_subject(report: Report) -> list[list[Entry]]:
@@ -369,6 +371,15 @@ def _subject(entry: Entry) -> str:
     return entry.suite if isinstance(entry, FixtureEntry) else entry.test
 
 
+def _suite_and_name(entry: Entry) -> tuple[str, str]:
+    """A Subject's full name in two: what it is in, with its dot, and its own."""
+    if isinstance(entry, FixtureEntry):
+        own = entry.suite.rpartition(".")[2]
+    else:
+        own = entry.name
+    return _subject(entry).removesuffix(own), own
+
+
 def _scope_label(entry: Entry) -> str:
     return entry.scope.replace("_", " ") if isinstance(entry, FixtureEntry) else ""
 
@@ -381,7 +392,7 @@ def _item_html(index: int, errors: list[Entry]) -> str:
     return (
         f'<button class="item" type="button" data-panel="panel-{index}" '
         f'data-search="{_e(name.lower())}"><span class="n"></span>'
-        f'<span><span class="name">{_e(name.rpartition(".")[2])}</span>'
+        f'<span><span class="name">{_e(_suite_and_name(errors[0])[1])}</span>'
         f'<span class="meta">{f"{_e(scope)} &middot; " if scope else ""}'
         '<span class="errors"></span> &middot; <span class="last"></span>'
         "</span></span></button>\n"
@@ -407,7 +418,7 @@ def _platforms_html(entry: Entry) -> str:
         rows.append(
             f'<div class="never">never ran on {_e(", ".join(entry.never_ran_on))}</div>'
         )
-    return f'<div class="platforms-of">{"".join(rows)}</div>'
+    return f'<div class="platform-bars">{"".join(rows)}</div>'
 
 
 def _error_row_html(index: int, entry: Entry, status: _Status) -> str:
@@ -429,21 +440,20 @@ def _error_row_html(index: int, entry: Entry, status: _Status) -> str:
         if status.chip
         else ""
     )
-    newest = max((o.at or "" for o in entry.occurrences), default="")
     return (
         f'<tr class="error-row" tabindex="0" data-error="{index}" '
         f'data-status="{status.key}" '
         f'data-first="{entry.counts.first_attempt.failures}" '
         f'data-search="{_e(search.lower())}">'
-        f"<td><b>{entry.counts.failures}</b></td>"
+        '<td><b class="n"></b></td>'
         f'<td><div class="signature{"" if entry.signature else " is-empty"}">'
         f"{_e(entry.signature) or 'no message recorded'}</div>"
         f'<div class="at-keyword">{at}{badge}</div></td>'
-        f'<td>{chip}</td><td class="date">{_e(newest[:10])}</td></tr>\n'
+        f'<td>{chip}</td><td class="date"></td></tr>\n'
     )
 
 
-def _about_error_html(index: int, entry: Entry) -> str:
+def _error_detail_html(index: int, entry: Entry) -> str:
     """What is known of one error beyond its row."""
     marked = (
         f'<div class="affected">marked {entry.counts.test_rows_marked_failed} '
@@ -457,7 +467,7 @@ def _about_error_html(index: int, entry: Entry) -> str:
         + _variants_html(entry.signature_variants)
         + _messages_html(entry.raw_messages)
     )
-    return f'<div class="about" data-error="{index}" hidden>{body}</div>\n'
+    return f'<div class="error-detail" data-error="{index}" hidden>{body}</div>\n'
 
 
 def _failure_row_html(error: int, occurrence: Occurrence) -> str:
@@ -527,7 +537,7 @@ def _evidence_html(occurrence: Occurrence) -> str:
 def _panel_html(index: int, errors: list[Entry]) -> str:
     """Everything about one Subject: its errors, its failures, one log at a time."""
     first = errors[0]
-    suite, _, leaf = _subject(first).rpartition(".")
+    suite, own = _suite_and_name(first)
     scope = _scope_label(first)
     if isinstance(first, FixtureEntry):
         ran, unit = first.counts.suite_runs, "suite runs"
@@ -546,13 +556,13 @@ def _panel_html(index: int, errors: list[Entry]) -> str:
     return f"""<div class="panel" id="panel-{index}" data-ran="{ran}" data-unit="{unit}"
   data-first-ran="{first.counts.first_attempt.ran}" hidden>
 {f'<div><span class="scope">{_e(scope)}</span></div>' if scope else ""}
-<div class="title"><span class="suite">{_e(suite)}{"." if suite else ""}</span>{_e(leaf)}</div>
+<div class="title"><span class="suite">{_e(suite)}</span>{_e(own)}</div>
 {f'<div class="where"><div><span class="k">test</span>{_e(test_file)}</div></div>' if test_file else ""}
 <div class="measures"><div class="magnitude"></div>{_platforms_html(first)}</div>
 <div><h3>Errors it failed on <span class="hint">click one to see only its failures</span></h3>
 <div class="box"><table>
 {"".join(_error_row_html(n, e, _status(e)) for n, e in enumerate(errors))}</table></div></div>
-{"".join(_about_error_html(n, e) for n, e in enumerate(errors))}<div><h3 class="tally-of-failures"></h3>
+{"".join(_error_detail_html(n, e) for n, e in enumerate(errors))}<div><h3 class="tally-of-failures"></h3>
 <div class="box"><table>
 {"".join(_failure_row_html(n, o) for n, o in failures)}</table></div></div>
 {"".join(_evidence_html(o) for _, o in failures)}</div>
@@ -562,7 +572,7 @@ def _panel_html(index: int, errors: list[Entry]) -> str:
 _FILTERS = """<form class="filters">
 <select name="status" aria-label="Status"><option value="open">Not resolved</option><option value="fixed">Fix merged, not verified</option><option value="verified">Fix verified</option><option value="">Any status</option></select>
 <select name="platform" aria-label="Platform"><option value="">Any platform</option>{platforms}</select>
-<select name="days" aria-label="Last seen"><option value="">Any time</option><option value="7">Seen in last 7 days</option><option value="14">Seen in last 14 days</option><option value="30">Seen in last 30 days</option></select>
+<select name="days" aria-label="Last seen"><option value="">Any time</option><option value="7">In the last 7 days of data</option><option value="14">In the last 14 days of data</option><option value="30">In the last 30 days of data</option></select>
 <label><input type="checkbox" name="repeated"> Hide one-time failures</label>
 <input type="search" name="search" placeholder="Search error, test, keyword" aria-label="Search">
 <select name="sort" aria-label="Order"><option value="count">Most failures first</option><option value="last">Latest first</option></select>

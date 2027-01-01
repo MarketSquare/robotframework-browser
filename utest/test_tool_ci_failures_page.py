@@ -12,8 +12,9 @@ from tools.ci_failures.report import build
 from utest.test_tool_ci_failures import seed
 
 LOGIN = "Test.Login.Login Works"
+STALLED = "Test.Login.Stalls"
 UPLOAD = "Test.Files.Upload Works"
-RARE = "Test.Files.Rare"
+RARE = "Test.Files.Saves Log.html File"
 
 FIXED = "Deadline exceeded"
 OPEN = "Element not found"
@@ -21,8 +22,11 @@ CAME_BACK = "Port in use"
 
 
 def _failure(test: str, signature: str, sha: str, **extra) -> dict:
+    suite = ".".join(test.split(".")[:2])
     return {
         "test": test,
+        "suite": suite,
+        "name": test.removeprefix(f"{suite}."),
         "status": "FAIL",
         "signature": signature,
         "sha": sha,
@@ -38,6 +42,7 @@ RESULTS = [
     _failure(LOGIN, OPEN, "sha1", platform="win32"),
     _failure(LOGIN, OPEN, "sha2", platform="win32"),
     _failure(LOGIN, FIXED, "sha3", platform="darwin"),
+    _failure(STALLED, "Stalled", "sha1"),
     _failure(UPLOAD, CAME_BACK, "sha9", platform="linux"),
     _failure(UPLOAD, CAME_BACK, "sha10", platform="linux"),
     _failure(RARE, "<b>odd</b> & rare", "sha1"),
@@ -45,13 +50,13 @@ RESULTS = [
         "Test.Db.Reads",
         "No database",
         "sha2",
-        suite="Test.Db",
         scope="suite_setup",
         owner="Test.Db",
     ),
 ]
 KNOWN = [
     {"test": LOGIN, "signature": FIXED, "cause": "A slow timer", "fixed_by": "abc"},
+    {"test": STALLED, "signature": "Stalled", "fixed_by": "fed"},
     {
         "test": UPLOAD,
         "signature": CAME_BACK,
@@ -112,7 +117,7 @@ def test_it_opens_on_what_is_not_resolved_one_row_per_test(page):
         ("Upload Works", "2"),
         ("Login Works", "2"),
         ("Db", "1"),
-        ("Rare", "1"),
+        ("Saves Log.html File", "1"),
     ]
     assert _texts(page, ".summary") == ["4 of 4 tests and suites, 6 failures"]
 
@@ -128,18 +133,17 @@ def test_any_status_adds_the_errors_whose_fix_is_merged(page):
 def test_a_merged_fix_is_listed_under_its_own_status(page):
     _choose(page, "status", "fixed")
 
-    assert _listed(page) == [("Login Works", "1")]
-    assert "A slow timer" in _texts(page, ".about")[0]
+    assert _listed(page) == [("Login Works", "1"), ("Stalls", "1")]
+    assert "A slow timer" in _texts(page, ".error-detail")[0]
 
 
 def test_a_verified_error_that_failed_again_is_not_resolved(page):
     _open(page, "Upload Works")
 
-    assert _texts(page, ".error-row .chip") == ["came back"]
+    assert _texts(page, ".error-row .chip") == ["failed since"]
 
 
 def test_platform_counts_are_of_the_errors_shown(page):
-    """The configuration rates count every error the test ever failed with."""
     _open(page, "Login Works")
 
     assert _texts(page, ".platform") == [
@@ -148,6 +152,33 @@ def test_platform_counts_are_of_the_errors_shown(page):
         "linux\n0 of 10",
     ]
     assert _texts(page, ".magnitude")[0].split("\n")[:2] == ["2 / 13", "15.4% of runs"]
+
+
+def test_a_platform_narrows_the_failures_counted_and_shown(page):
+    _choose(page, "status", "")
+    _choose(page, "platform", "darwin")
+
+    assert _listed(page) == [("Login Works", "1")]
+    assert _texts(page, ".summary") == ["1 of 5 tests and suites, 1 failure"]
+    assert _texts(page, ".error-row .signature") == [FIXED]
+    assert len(_texts(page, ".failure-row")) == 1
+    assert _texts(page, ".magnitude")[0].split("\n") == [
+        "1 / 1",
+        "100.0% of runs on darwin",
+    ]
+    assert _texts(page, ".platform") == [
+        "win32\n2 of 2",
+        "darwin\n1 of 1",
+        "linux\n0 of 10",
+    ]
+
+
+def test_filters_apply_to_the_same_failures(page):
+    _choose(page, "status", "")
+    _choose(page, "platform", "darwin")
+    page.check_checkbox("input[name=repeated]")
+
+    assert _listed(page) == []
 
 
 def test_picking_an_error_narrows_the_failures_and_picking_it_again_restores_them(page):
@@ -203,7 +234,7 @@ def test_latest_first_sorts_by_the_last_failure(page):
         "Upload Works",
         "Login Works",
         "Db",
-        "Rare",
+        "Saves Log.html File",
     ]
 
 
@@ -212,11 +243,11 @@ def test_a_broken_fixture_is_listed_with_the_tests_and_counts_suite_runs(page):
 
     assert _texts(page, ".detail .scope") == ["SUITE SETUP"]
     assert "of suite runs" in _texts(page, ".magnitude")[0]
-    assert "Test.Db.Reads" in _texts(page, ".about")[0]
+    assert "Reads" in _texts(page, ".error-detail")[0]
 
 
 def test_what_ci_reported_is_text_and_never_markup(page):
-    _open(page, "Rare")
+    _open(page, "Saves Log.html File")
 
     assert _texts(page, ".error-row .signature") == ["<b>odd</b> & rare"]
 
