@@ -272,6 +272,57 @@ The Toolbar Works Over A Modal Of The Page
     Send Command    {cmd: 'stop'}
     Wait For    ${promise}
 
+The Toolbar Works Over A Modal Dialog Of The Page
+    Keep The Closed Toolbar Root Reachable
+    ${promise} =    Promise To    Record Keywords    ${RESOURCE}
+    Toolbar Is Ready
+    Evaluate JavaScript
+    ...    ${None}
+    ...    () => {
+    ...    document.body.insertAdjacentHTML('beforeend', '<dialog id="cookies"><form method="dialog"><button id="accept">Accept</button></form></dialog>');
+    ...    document.getElementById('cookies').showModal();
+    ...    }
+    Click Toolbar Button    new
+    Toolbar Element Should Be Shown    modal
+    Keyboard Key    press    Escape
+    Toolbar Element Should Be Hidden    modal
+    Get Element States    id=cookies    contains    visible
+    Click Toolbar Button    new
+    Keyboard Input    type    Accept Cookies
+    Keyboard Key    press    Enter
+    Toolbar State Should Be    recording
+    Click    id=accept
+    Wait Until Calls    1
+    Click Toolbar Button    finish
+    Toolbar State Should Be    idle
+    Send Command    {cmd: 'stop'}
+    Wait For    ${promise}
+
+The Toolbar Works Over A Modal Dialog In A Shadow Root
+    Keep The Closed Toolbar Root Reachable
+    # Open before the toolbar is injected, and removed from the page on accept.
+    Evaluate JavaScript    ${None}
+    ...    () => {
+    ...    const banner = document.body.appendChild(document.createElement('div'));
+    ...    banner.id = 'banner';
+    ...    const root = banner.attachShadow({ mode: 'open' });
+    ...    root.innerHTML = '<dialog><button id="accept">Accept</button></dialog>';
+    ...    root.querySelector('button').addEventListener('click', () => banner.remove());
+    ...    root.querySelector('dialog').showModal();
+    ...    }
+    ${promise} =    Promise To    Record Keywords    ${RESOURCE}
+    Toolbar Is Ready
+    Click Toolbar Button    new
+    Keyboard Input    type    Accept Cookies
+    Keyboard Key    press    Enter
+    Toolbar State Should Be    recording
+    Click    id=accept
+    Wait Until Calls    1
+    Click Toolbar Button    finish
+    Toolbar State Should Be    idle
+    Send Command    {cmd: 'stop'}
+    Wait For    ${promise}
+
 The Toolbar Comes Back When The Page Swaps Its Body
     ${promise} =    Promise To    Record Keyword    Fill After A Swap    ${RESOURCE}
     Toolbar State Should Be    recording
