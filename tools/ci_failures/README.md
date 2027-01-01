@@ -60,6 +60,14 @@ inv ci-recompute                  # re-derive what the database can already answ
 inv ci-backfill-attempts          # fill in the attempt of very old legs
 ```
 
+The page lists every test and suite fixture that failed, one row each, and opens
+on the ones with an error that is **not resolved**: no merged fix is recorded for
+it in `known_causes.json`, or the fix was Verified and it failed again since. The
+filters above the list change that, and every count follows them. Choosing a row
+shows its errors, its failures and one failure's log; choosing an error narrows
+the rest to it. Pass times and the rate of each Configuration are in the JSON
+only.
+
 A typical session: `inv ci-ingest` to catch up, `inv ci-report --open-it` to
 read the page, then follow the artifact link on whichever occurrence looks worth
 opening. Ingest is incremental — legs already stored are never fetched again —
@@ -224,7 +232,7 @@ By the time a query runs, there is no way for it to ask about the wrong rows.
 | `history.py` | A Subject History: a typed Test Name resolved, a test with no Group, the Legs of a Run with its Controls, a Subject's Runs and failures for `verify`. Database only. |
 | `annotations.py` | Known Causes (by hand, gitignored) and the Snapshot (in the Workspace). |
 | `verify.py` | Whether a Known Cause's fix held: Runs containing the fix, per git, and recurrences since. |
-| `render_html.py` | The page. |
+| `render_html.py` | The page. `page.css` and `page.js` are inlined into it. |
 | `render_json.py` | The document. |
 | `commands.py` | What each `inv ci-*` task does: flags in, lines out, a refusal for the exit code. |
 | `refusal.py` | The three refusals, Unanswerable, Misasked and Unreachable, and the exit code each carries. |

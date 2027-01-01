@@ -136,7 +136,7 @@ def ci_report(
     db=None,
     html=None,
     json=None,
-    limit=100,
+    limit=None,
     open_it=False,
     mark_seen=False,
     days=None,
@@ -157,7 +157,8 @@ def ci_report(
             ci_report.html beside the database.
         json: Write the report as JSON here, for a language model to read.
             Goes with --html: both are renderings of the one Report.
-        limit: How many test/error groups to show.
+        limit: Show only this many test/error groups, most failures first.
+            Defaults to all of them.
         open_it: Open the HTML page in a browser once written.
         mark_seen: Record what this report said, so the next one can say what
             changed. Never done automatically: a report that moved its own

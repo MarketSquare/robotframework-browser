@@ -93,7 +93,7 @@ def report(
     db: str | Path | None = None,
     html=None,
     json=None,
-    limit=100,
+    limit=None,
     open_it=False,
     mark_seen=False,
     days=None,
@@ -114,9 +114,8 @@ def report(
     db_path = workspace.database(db)
 
     # Built once. Both Renderings and the baseline are of the same Report.
-    built = build(
-        db_path, limit=None if test else _whole("--limit", limit), window=window
-    )
+    groups = None if test or limit is None else _whole("--limit", limit)
+    built = build(db_path, limit=groups, window=window)
 
     if test:
         test = in_archive(db_path, test)

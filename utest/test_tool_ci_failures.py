@@ -2955,8 +2955,22 @@ PAGE_OMITS = {
     "Occurrence.executors": "null on every leg ingested so far, and a property "
     "of the leg rather than of this failure",
     "Occurrence.node_process": "as above",
-    "Occurrence.elapsed_ms": "the page shows the passing spread, which is the "
-    "comparison that means something; one failure's duration alone does not",
+    "Occurrence.elapsed_ms": "one failure's duration means something only beside "
+    "the passing spread, and that is the document's too",
+    "TestCounts.rate": "the page divides again for the errors its filters leave",
+    "FixtureCounts.rate": "as above",
+    "FirstAttempt.rate": "as above",
+    "Rate.failed": "a configuration's failures are of every error the test had, "
+    "which disagrees with the error being read; the page counts Occurrences",
+    "Rate.pass_ms": "over a hundred configurations buried the failures, so the "
+    "page adds their runs up per Platform and leaves the rest to the document",
+    "Rate.zero_is_inconclusive": "as Rate.pass_ms",
+    "PassMs.min": "as Rate.pass_ms",
+    "PassMs.median": "as Rate.pass_ms",
+    "PassMs.p95": "as Rate.pass_ms",
+    "PassMs.max": "as Rate.pass_ms",
+    "InconclusiveZero.would_look_clean_anyway": "as Rate.pass_ms",
+    "InconclusiveZero.runs_for_a_meaningful_zero": "as Rate.pass_ms",
     "Retry.attempts": "the page says whether a hand re-run passed, which is the "
     "whole finding; how many tries it took is detail",
 }

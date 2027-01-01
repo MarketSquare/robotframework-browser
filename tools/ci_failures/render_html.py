@@ -11,488 +11,29 @@ encoding.
 """
 
 import html
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
 from .report import (
-    FirstAttempt,
     FixtureEntry,
     KnownCause,
     LogLine,
     Occurrence,
     Outcome,
-    Rate,
     RawMessage,
     Report,
     SignatureVariant,
     TestEntry,
-    WhereToLook,
 )
+
+Entry = TestEntry | FixtureEntry
 
 _FONTS = "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
 
-_CSS = r"""
-:root {
-  color-scheme: light;
-  --sans:       "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
-  --mono:       "IBM Plex Mono", ui-monospace, monospace;
-  --surface:    #fcfcfb;
-  --plane:      #f9f9f7;
-  --ink:        #0b0b0b;
-  --ink-2:      #52514e;
-  --ink-muted:  #898781;
-  --rule:       #e1e0d9;
-  --baseline:   #c3c2b7;
-  --bar:        #2a78d6;
-  --bar-soft:   rgba(42, 120, 214, 0.14);
-  --critical:   #d03b3b;
-  --ring:       rgba(11, 11, 11, 0.10);
-  --warn:       #b45309;
-  --warn-bg:    #fffbeb;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --surface:   #1a1a19;
-    --plane:     #0d0d0d;
-    --ink:       #ffffff;
-    --ink-2:     #c3c2b7;
-    --ink-muted: #898781;
-    --rule:      #2c2c2a;
-    --baseline:  #383835;
-    --bar:       #3987e5;
-    --bar-soft:  rgba(57, 135, 229, 0.20);
-    --critical:  #d03b3b;
-    --ring:      rgba(255, 255, 255, 0.10);
-    --warn:      #f0a33a;
-    --warn-bg:   #241f14;
-  }
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --surface:   #1a1a19;
-  --plane:     #0d0d0d;
-  --ink:       #ffffff;
-  --ink-2:     #c3c2b7;
-  --ink-muted: #898781;
-  --rule:      #2c2c2a;
-  --baseline:  #383835;
-  --bar:       #3987e5;
-  --bar-soft:  rgba(57, 135, 229, 0.20);
-  --critical:  #d03b3b;
-  --ring:      rgba(255, 255, 255, 0.10);
-  --warn:      #f0a33a;
-  --warn-bg:   #241f14;
-}
-
-*, *::before, *::after { box-sizing: border-box; }
-
-body {
-  margin: 0;
-  background: var(--plane);
-  color: var(--ink);
-  font-family: var(--sans);
-  font-size: 15px;
-  line-height: 1.55;
-  -webkit-font-smoothing: antialiased;
-}
-.page {
-  max-width: 1080px;
-  margin: 0 auto;
-  padding: 48px 24px 96px;
-  display: flex;
-  flex-direction: column;
-  gap: 40px;
-}
-
-header { display: flex; flex-direction: column; gap: 6px; }
-h1 {
-  margin: 0;
-  font-size: 30px;
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  text-wrap: balance;
-}
-.window {
-  font-family: var(--mono);
-  font-size: 13px;
-  color: var(--ink-muted);
-}
-.window.short {
-  margin-top: 6px;
-  padding: 6px 10px;
-  border-left: 3px solid var(--warn);
-  background: var(--warn-bg);
-  color: var(--ink-2);
-  max-width: 78ch;
-}
-.lede { margin: 0; max-width: 62ch; color: var(--ink-2); }
-
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
-  /* Surface, not rule: when the tiles wrap, the cells left over on the last row
-     would otherwise show as a block of divider colour. */
-  background: var(--surface);
-  border: 1px solid var(--rule);
-  border-radius: 4px;
-  overflow: hidden;
-}
-.tile {
-  padding: 16px 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  border-right: 1px solid var(--rule);
-  border-top: 1px solid var(--rule);
-}
-.tile:first-child { border-top: none; }
-.tile .value {
-  font-family: var(--mono);
-  font-size: 26px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
-}
-.tile .label {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: var(--ink-muted);
-}
-.tile.is-critical .value { color: var(--critical); }
-
-h2 {
-  margin: 0 0 4px;
-  font-size: 13px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--ink-2);
-}
-.section-note { margin: 0 0 20px; font-size: 13px; color: var(--ink-muted); max-width: 68ch; }
-
-.groups { display: flex; flex-direction: column; gap: 1px; background: var(--rule); border: 1px solid var(--rule); border-radius: 4px; overflow: hidden; }
-.group {
-  background: var(--surface);
-  display: grid;
-  grid-template-columns: 132px minmax(0, 1fr);
-  gap: 20px;
-  padding: 18px 20px;
-}
-.group:hover { background: color-mix(in srgb, var(--bar) 4%, var(--surface)); }
-
-.magnitude { display: flex; flex-direction: column; gap: 6px; }
-.count {
-  font-family: var(--mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 20px;
-  font-weight: 500;
-}
-.count .of { color: var(--ink-muted); font-size: 13px; }
-.track { height: 8px; background: var(--bar-soft); border-radius: 4px; overflow: hidden; }
-.fill { height: 100%; background: var(--bar); border-radius: 4px; }
-.rate {
-  font-family: var(--mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 12px;
-  color: var(--ink-muted);
-}
-
-.identity { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.testname {
-  font-family: var(--mono);
-  font-size: 13.5px;
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-.suite { color: var(--ink-muted); font-weight: 400; }
-.error {
-  font-family: var(--mono);
-  font-size: 12.5px;
-  color: var(--ink-2);
-  background: var(--plane);
-  border-left: 2px solid var(--critical);
-  padding: 7px 10px;
-  border-radius: 0 3px 3px 0;
-  overflow-wrap: anywhere;
-}
-.error.is-empty { border-left-color: var(--baseline); color: var(--ink-muted); font-style: italic; }
-.where {
-  font-family: var(--mono);
-  font-size: 11.5px;
-  color: var(--ink-2);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.where .k {
-  color: var(--ink-muted);
-  display: inline-block;
-  min-width: 62px;
-  padding-right: 10px;
-}
-.kind {
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  border: 1px solid var(--ring);
-  border-radius: 3px;
-  padding: 0 5px;
-  margin-left: 6px;
-  color: var(--ink-muted);
-}
-.kind[data-kind="library"] { color: var(--bar); border-color: var(--bar); }
-.kind[data-kind="project"] { color: var(--ink-2); }
-
-.seen {
-  font-family: var(--mono);
-  font-size: 11.5px;
-  color: var(--ink-2);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.seen .k {
-  color: var(--ink-muted);
-  display: inline-block;
-  min-width: 62px;
-  padding-right: 10px;
-}
-.seen .row { display: flex; gap: 10px; }
-.seen .cfg { flex: 1; }
-.seen .n {
-  color: var(--ink-muted);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.chip {
-  font-size: 11.5px;
-  padding: 2px 8px;
-  border: 1px solid var(--ring);
-  border-radius: 3px;
-  color: var(--ink-2);
-  white-space: nowrap;
-}
-.chip .k { color: var(--ink-muted); }
-.chip.kw { font-family: var(--mono); }
-a.evidence { color: var(--bar); text-decoration: none; font-size: 12px; border-bottom: 1px solid transparent; }
-a.evidence:hover, a.evidence:focus-visible { border-bottom-color: var(--bar); }
-:focus-visible { outline: 2px solid var(--bar); outline-offset: 2px; }
-
-.thin {
-  color: var(--ink-muted);
-  font-size: 11px;
-  font-style: italic;
-  margin-left: 8px;
-  border-bottom: 1px dotted var(--baseline);
-  cursor: help;
-}
-.cause {
-  font-size: 12.5px;
-  color: var(--ink-2);
-  background: var(--bar-soft);
-  border-left: 2px solid var(--bar);
-  padding: 7px 10px;
-  border-radius: 0 3px 3px 0;
-}
-.cause .hd {
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: var(--bar);
-  font-weight: 600;
-}
-.cause .ref { color: var(--ink-muted); font-size: 11.5px; }
-.raw { margin: 4px 0 2px; }
-.raw > summary, .variants > summary {
-  cursor: pointer;
-  font-size: 11.5px;
-  color: var(--ink-muted);
-  list-style: none;
-}
-.raw > summary::-webkit-details-marker, .variants > summary::-webkit-details-marker { display: none; }
-.raw > summary::before, .variants > summary::before { content: "\25B8  "; }
-.raw[open] > summary::before, .variants[open] > summary::before { content: "\25BE  "; }
-.raw > summary:hover, .variants > summary:hover { color: var(--bar); }
-.rawmsg {
-  font-family: var(--mono);
-  font-size: 11.5px;
-  color: var(--ink-2);
-  white-space: pre-wrap;
-  word-break: break-word;
-  border-left: 2px solid var(--rule);
-  padding: 4px 0 4px 8px;
-  margin: 4px 0;
-}
-.rawmsg .n { color: var(--ink-muted); font-family: var(--sans); font-size: 11px; }
-.variants { margin: 4px 0 2px; }
-.variants .v { font-family: var(--mono); font-size: 11.5px; color: var(--ink-2); padding: 2px 0; }
-.changed { display: flex; flex-direction: column; gap: 4px; }
-.chg { display: flex; gap: 8px; align-items: baseline; font-size: 12.5px; }
-.chg .tag {
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  font-weight: 600;
-  min-width: 52px;
-  color: var(--ink-muted);
-}
-.chg .tag[data-kind="new"], .chg .tag[data-kind="grew"] { color: var(--critical); }
-.chg .tag[data-kind="gone"] { color: var(--bar); }
-.chg .subj { color: var(--ink-2); }
-.chg .was { color: var(--ink-muted); font-size: 11.5px; }
-.rules > summary {
-  cursor: pointer;
-  font-size: 12.5px;
-  color: var(--ink-2);
-  list-style: none;
-}
-.rules > summary::-webkit-details-marker { display: none; }
-.rules > summary::before { content: "\25B8  "; }
-.rules[open] > summary::before { content: "\25BE  "; }
-.rules dl { margin: 10px 0 0; }
-.rules dt {
-  font-family: var(--mono);
-  font-size: 11.5px;
-  color: var(--ink);
-  margin-top: 10px;
-}
-.rules dd {
-  margin: 3px 0 0;
-  font-size: 12.5px;
-  color: var(--ink-2);
-  max-width: 74ch;
-}
-.oev { margin: 4px 0 2px; }
-.oev > summary {
-  cursor: pointer;
-  font-size: 11.5px;
-  color: var(--ink-muted);
-  list-style: none;
-}
-.oev > summary::-webkit-details-marker { display: none; }
-.oev > summary::before { content: "\25B8  "; }
-.oev[open] > summary::before { content: "\25BE  "; }
-.oev > summary:hover { color: var(--bar); }
-
-.log { display: flex; flex-direction: column; gap: 0; margin-top: 2px; }
-.logline {
-  display: grid;
-  grid-template-columns: 52px minmax(0, 1fr);
-  gap: 10px;
-  font-family: var(--mono);
-  font-size: 11.5px;
-  line-height: 1.5;
-  padding: 2px 0;
-  color: var(--ink-2);
-}
-.logline .lv {
-  font-size: 10px;
-  letter-spacing: 0.04em;
-  color: var(--ink-muted);
-  text-transform: uppercase;
-  padding-top: 1px;
-}
-.logline .lv[data-level="FAIL"] { color: var(--critical); }
-.logline .lv[data-level="WARN"] { color: var(--critical); }
-.logline .txt { overflow-wrap: anywhere; white-space: pre-wrap; }
-.logline.gap .txt { color: var(--ink-muted); }
-
-.shots {
-  font-family: var(--mono);
-  font-size: 11.5px;
-  color: var(--ink-2);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.shots .k {
-  color: var(--ink-muted);
-  display: inline-block;
-  min-width: 62px;
-  padding-right: 10px;
-}
-.shots .none { color: var(--ink-muted); font-style: italic; }
-.origin {
-  font-size: 11px;
-  color: var(--ink-muted);
-  padding: 4px 0 2px;
-  font-style: italic;
-}
-details.more > summary {
-  cursor: pointer;
-  font-size: 11.5px;
-  color: var(--ink-muted);
-  padding: 3px 0;
-  list-style: none;
-  width: fit-content;
-}
-details.more > summary::-webkit-details-marker { display: none; }
-details.more > summary::before { content: "\25B8  "; }
-details.more[open] > summary::before { content: "\25BE  "; }
-details.more > summary:hover { color: var(--ink-2); }
-
-.affected {
-  font-family: var(--mono);
-  font-size: 11.5px;
-  color: var(--ink-muted);
-  overflow-wrap: anywhere;
-}
-.scope {
-  display: inline-block;
-  font-size: 10.5px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--critical);
-  border: 1px solid var(--critical);
-  border-radius: 3px;
-  padding: 1px 6px;
-  margin-bottom: 6px;
-}
-
-.platforms { display: flex; flex-direction: column; gap: 1px; background: var(--rule); border: 1px solid var(--rule); border-radius: 4px; overflow: hidden; }
-.prow { background: var(--surface); display: grid; grid-template-columns: 92px minmax(0, 1fr) 132px; gap: 16px; align-items: center; padding: 12px 20px; }
-.pname { font-family: var(--mono); font-size: 13px; }
-.pnum { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 12px; color: var(--ink-2); text-align: right; }
-.ptrack { height: 10px; background: var(--bar-soft); border-radius: 4px; overflow: hidden; }
-.pfill { height: 100%; background: var(--bar); border-radius: 4px; }
-
-.empty { background: var(--surface); border: 1px solid var(--rule); border-radius: 4px; padding: 40px 24px; text-align: center; color: var(--ink-muted); }
-
-footer { border-top: 1px solid var(--rule); padding-top: 16px; font-size: 12px; color: var(--ink-muted); display: flex; flex-direction: column; gap: 4px; }
-code { font-family: var(--mono); }
-
-.seen .n.is-clean { color: var(--baseline); }
-.seen .ms { color: var(--ink-muted); font-size: 11px; white-space: nowrap; }
-.never { font-size: 12px; color: var(--ink-muted); font-style: italic; }
-.first { font-size: 11px; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
-
-.occ { display: flex; flex-direction: column; gap: 6px; border-top: 1px dashed var(--rule); padding-top: 10px; }
-.occ .hd { font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-muted); }
-.orow { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; font-size: 12px; }
-.odate, .oleg { font-family: var(--mono); font-size: 11px; }
-.oleg { color: var(--ink-2); }
-.otag {
-  font-size: 11px; line-height: 1.7; padding: 0 6px; border-radius: 3px;
-  border: 1px solid var(--rule); color: var(--ink-muted); white-space: nowrap;
-}
-.otag.is-rerun { color: var(--bar); border-color: var(--bar); }
-.otag.is-bad { color: var(--critical); border-color: var(--critical); }
-.ocommit { font-family: var(--mono); font-size: 11px; color: var(--ink-muted); }
-.orun { font-size: 11px; color: var(--bar); text-decoration: none; }
-.orun:hover { text-decoration: underline; }
-.ms .mid { color: var(--ink-muted); }
-.oalso { font-size: 11px; color: var(--ink-muted); padding-left: 2px; overflow-wrap: anywhere; }
-.omore { font-size: 11px; color: var(--ink-muted); font-style: italic; }
-
-@media (max-width: 640px) {
-  .group { grid-template-columns: 1fr; gap: 12px; }
-  .page { padding: 32px 16px 64px; }
-}
-"""
+#: Inlined, so the page is one file that can be saved or sent.
+_CSS = Path(__file__).with_name("page.css").read_text(encoding="utf-8")
+_JS = Path(__file__).with_name("page.js").read_text(encoding="utf-8")
 
 
 def _e(value: object) -> str:
@@ -600,82 +141,10 @@ def _screenshots_html(screenshots: tuple[str, ...], status: str | None) -> str:
     return ""
 
 
-SHOWN_OCCURRENCES = 5
 # How many of the Report's co-failures to name before counting the rest. The
 # Report already stopped at CO_FAILURE_LIMIT; this is the page being narrower
 # still, and it says how many it did not name.
 SHOWN_CO_FAILURES = 3
-
-
-def _configuration_label(rate: Rate) -> str:
-    """Escaped here, because the separator between the parts is markup."""
-    parts = [part for part in (rate.install, rate.platform or "?") if part]
-    for label, value in (("rf", rate.rf), ("py", rate.python), ("node", rate.node)):
-        if value:
-            parts.append(f"{label} {value}")
-    return " &middot; ".join(_e(part) for part in parts)
-
-
-def _rates_html(rates: tuple[Rate, ...], never_ran_on: tuple[str, ...]) -> str:
-    """Every matrix leg that ran this, with its denominator.
-
-    One line per combination, not one list per dimension: "rf 7.1.1, 7.4.2"
-    beside "py 3.13.15, 3.14.7" reads as four combinations when only two ever
-    ran, and when each version pair is a whole matrix leg the two dimensions
-    cannot be told apart at all.
-
-    Configurations that never failed are kept, greyed rather than dropped. 3 of
-    81 says nothing; 3 of 55 on linux against 0 of 26 on darwin says where to
-    look, and the clean 26 is half of that sentence. A configuration missing
-    from the list never ran this at all, which is the opposite finding to a
-    zero, so it gets its own line.
-
-    Where the passing runs have durations they follow the rate. For a timeout,
-    whether they cluster far below the limit or run up against it is the
-    difference between a keyword that broke and a budget that was too thin.
-
-    A clean configuration that has not run often enough to mean anything says
-    so - the Report decided that; this only puts it on the page.
-    """
-    if not rates and not never_ran_on:
-        return ""
-    rows = []
-    for index, rate in enumerate(rates):
-        spread = ""
-        if rate.pass_ms:
-            # Four numbers, because the shape is what carries the argument: a
-            # cliff between the passes and the failures is a keyword that broke,
-            # a tail reaching up into them is a margin that ran out. min and max
-            # alone cannot tell those apart, which is what `PassMs` says and
-            # what the page was dropping.
-            spread = (
-                f'<span class="ms">passes {rate.pass_ms.min}&ndash;'
-                f"{rate.pass_ms.max} ms"
-                f'<span class="mid"> median {rate.pass_ms.median}'
-                f", p95 {rate.pass_ms.p95}</span></span>"
-            )
-        thin = rate.zero_is_inconclusive
-        if thin:
-            spread += (
-                f'<span class="thin" title="A configuration failing as often as '
-                f"the rest would still show nothing here "
-                f'{thin.would_look_clean_anyway:.0%} of the time.">'
-                f"too few to call ({thin.runs_for_a_meaningful_zero} needed)</span>"
-            )
-        rows.append(
-            f'<div class="row"><span class="k">{"ran on" if not index else ""}</span>'
-            f'<span class="cfg">{_configuration_label(rate)}</span>'
-            f'<span class="n{"" if rate.failed else " is-clean"}">'
-            f"{rate.failed} of {rate.ran}</span>"
-            f"{spread}</div>"
-        )
-    if never_ran_on:
-        rows.append(
-            f'<div class="row"><span class="k"></span>'
-            f'<span class="never">never ran on {_e(", ".join(never_ran_on))}</span>'
-            "</div>"
-        )
-    return f'<div class="seen">{"".join(rows)}</div>'
 
 
 def _cause_html(cause: KnownCause | None) -> str:
@@ -705,18 +174,6 @@ def _cause_html(cause: KnownCause | None) -> str:
     )
 
 
-def _evidence_html(occurrence: Occurrence) -> str:
-    """What this one occurrence logged, and which pictures it left behind."""
-    body = _log_html(occurrence.log) + _screenshots_html(
-        occurrence.screenshots, occurrence.screenshot_status
-    )
-    if not body:
-        return ""
-    return (
-        f'<details class="oev"><summary>what this one logged</summary>{body}</details>'
-    )
-
-
 def _occurrence_tags(occurrence: Occurrence) -> list[str]:
     """The small facts about one execution that sit beside its leg."""
     tags = []
@@ -724,8 +181,14 @@ def _occurrence_tags(occurrence: Occurrence) -> list[str]:
         tags.append(f'<span class="otag">attempt {occurrence.attempt}</span>')
     if occurrence.tests_marked:
         tags.append(f'<span class="otag">marked {occurrence.tests_marked}</span>')
-    if occurrence.os_release:
-        tags.append(f'<span class="otag">{_e(occurrence.os_release)}</span>')
+    for label, value in (
+        ("", occurrence.os_release),
+        ("rf ", occurrence.rf),
+        ("py ", occurrence.python),
+        ("node ", occurrence.node),
+    ):
+        if value:
+            tags.append(f'<span class="otag">{label}{_e(value)}</span>')
     for label, neighbour in (
         ("before", occurrence.previous_run_on_this_leg),
         ("after", occurrence.next_run_on_this_leg),
@@ -740,130 +203,7 @@ def _occurrence_tags(occurrence: Occurrence) -> list[str]:
             if occurrence.retry.passed_on_another_attempt
             else '<span class="otag is-bad">re-run failed again</span>'
         )
-    if occurrence.artifact_url:
-        tags.append(
-            f'<a class="evidence" href="{_e(occurrence.artifact_url)}">'
-            "artifact &rarr;</a>"
-        )
     return tags
-
-
-def _occurrences_html(occurrences: tuple[Occurrence, ...]) -> str:
-    """Each individual failure, and what surrounded it.
-
-    The counts describe a group. These describe one execution: which leg ran it,
-    which attempt that was, what the same leg did in the runs either side, and
-    what else broke alongside. A rate cannot say whether a failure was a blip on
-    a leg that is otherwise healthy or the point where something broke and
-    stayed broken, and those want opposite responses.
-
-    Each row carries its own log lines and its own screenshots, because the
-    occurrences of one group do not have to agree. Four failures of
-    `Screenshot On Failure` on one masked signature were two different image
-    comparisons breaking, and rendering the newest occurrence's lines against
-    the group said so only for half of them.
-
-    No verdict is drawn from any of it. `before` and `after` are what the same
-    leg did, and a re-run that passed is a re-run that passed; a re-run that
-    never happened says nothing at all, because nothing here retries
-    automatically and whether someone pressed the button follows queue time.
-    """
-    if not occurrences:
-        return ""
-    rows = []
-    for occurrence in occurrences[:SHOWN_OCCURRENCES]:
-        tags = _occurrence_tags(occurrence)
-        also = ""
-        if occurrence.also_failed_in_this_leg:
-            named = occurrence.also_failed_in_this_leg[:SHOWN_CO_FAILURES]
-            names = [
-                f"{item.subject} ({item.scope.replace('_', ' ')})"
-                if item.scope in ("suite_setup", "suite_teardown")
-                else item.subject
-                for item in named
-            ]
-            # Counted against everything the Report found, not only what it
-            # listed, or a leg with more than CO_FAILURE_LIMIT co-failures would
-            # understate how much went down with it.
-            rest = (
-                len(occurrence.also_failed_in_this_leg)
-                + occurrence.also_failed_in_this_leg_not_listed
-                - len(names)
-            )
-            tail = f" and {rest} more" if rest > 0 else ""
-            also = (
-                f'<div class="oalso">also failed here: '
-                f"{_e('; '.join(names))}{_e(tail)}</div>"
-            )
-        # The commit, because it is the question Occurrences exist to answer:
-        # four failures on one commit is that commit, and four across four is a
-        # standing problem. The page rendered the whole apparatus around it -
-        # leg, attempt, neighbours, re-runs - and withheld this.
-        commit = (
-            f'<span class="ocommit">{_e(occurrence.commit[:7])}</span>'
-            if occurrence.commit
-            else ""
-        )
-        run = (
-            f'<a class="orun" href="{_e(occurrence.run_url)}">run &rarr;</a>'
-            if occurrence.run_url
-            else ""
-        )
-        rows.append(
-            f'<div class="orow">'
-            f'<span class="odate">{_e((occurrence.at or "")[:10])}</span>'
-            f'<span class="oleg">{_e(occurrence.leg or "?")}</span>'
-            f"{commit}{''.join(tags)}{run}</div>{also}{_evidence_html(occurrence)}"
-        )
-    hidden = len(occurrences) - SHOWN_OCCURRENCES
-    more = (
-        f'<div class="omore">and {hidden} earlier occurrence(s) not shown</div>'
-        if hidden > 0
-        else ""
-    )
-    return (
-        '<div class="occ"><div class="hd">every occurrence</div>'
-        f"{''.join(rows)}{more}</div>"
-    )
-
-
-def _first_attempt_html(first: FirstAttempt, total_runs: int) -> str:
-    """Only when a re-run actually moved the denominator.
-
-    A leg is re-run because it failed, so re-attempts land where the failures
-    are and pull the rate down. Where nothing was re-run the two numbers are the
-    same and printing both is noise.
-
-    The rate is the Report's, never divided again here: it is carried exact so
-    that rounding is the one thing a Rendering decides about it.
-    """
-    if first.ran >= total_runs:
-        return ""
-    return (
-        f'<span class="first">{first.failures} / {first.ran} '
-        f"on first attempts ({first.rate:.1%})</span>"
-    )
-
-
-def _where_html(where: WhereToLook) -> str:
-    """Where to start looking: the test, and the keyword that broke."""
-    rows = []
-    if where.test_file:
-        rows.append(f'<div><span class="k">test</span>{_e(where.test_file)}</div>')
-    if where.keyword:
-        badge = (
-            f'<span class="kind" data-kind="{_e(where.keyword_kind)}">'
-            f"{_e(where.keyword_owner or where.keyword_kind)}</span>"
-            if where.keyword_owner or where.keyword_kind
-            else ""
-        )
-        defined = (
-            f" &mdash; {_e(where.keyword_defined)}" if where.keyword_defined else ""
-        )
-        rows.append(
-            f'<div><span class="k">keyword</span>{_e(where.keyword)}{badge}{defined}</div>'
-        )
-    return f'<div class="where">{"".join(rows)}</div>' if rows else ""
 
 
 def _messages_html(messages: tuple[RawMessage, ...]) -> str:
@@ -982,71 +322,278 @@ def _about_html(about: dict) -> str:
     )
 
 
-def _subject_html(entry: TestEntry | FixtureEntry, widest: int) -> str:
-    """One Subject's article, whichever kind of Subject it is.
+@dataclass(frozen=True)
+class _Status:
+    """Where the work on one error stands. `key` is what the page filters on."""
 
-    This was two functions that ran the same six blocks in the same order -
-    where to look, the known cause, the rates, the variants, the messages, the
-    occurrences - and differed in a denominator, a heading and one extra row.
-    Six shared calls written twice is six chances for the page to gain something
-    for a test and not for a broken suite fixture, which is the shape of every
-    Subject bug this tool has had.
+    key: str
+    chip: str
 
-    Which kind it is comes from the entry rather than from a flag beside it: one
-    source of truth, and it is what lets the type checker see that only a
-    Fixture Failure is ever asked for `suite_runs`.
+
+def _status(entry: Entry) -> _Status:
+    """Resolved is a merged fix, which is what `fixed_by` records.
+
+    Except where a Verified error has an Occurrence after the day it was
+    Verified: that fix did not hold, and filing it under resolved would hide the
+    one failure the reader most needs to see.
     """
-    width = (entry.counts.failures / widest * 100) if widest else 0
+    cause = entry.known_cause
+    if not cause or not cause.cause:
+        return _Status("open", "")
+    if not cause.fixed_by:
+        return _Status("open", "known cause")
+    if not cause.fix_verified:
+        return _Status("fixed", "fix merged")
+    newest = max((o.at or "" for o in entry.occurrences), default="")
+    if newest[:10] > cause.fix_verified:
+        return _Status("open", "came back")
+    return _Status("verified", "fix verified")
 
-    if isinstance(entry, FixtureEntry):
-        ran = entry.counts.suite_runs
-        unit = "suite runs"
-        kind = entry.scope.replace("_", " ")
-        heading = (
-            f'<div><span class="scope">{_e(kind)}</span></div>\n'
-            f'          <div class="testname">{_e(entry.suite)}</div>'
+
+def _by_subject(report: Report) -> list[list[Entry]]:
+    """Every error of one Subject together, the Subject that failed most first.
+
+    The Report's unit stays the Group. Listing by Subject is this page's
+    decision, and each error keeps its own counts, status and Occurrences.
+    """
+    subjects: dict[tuple[str, str], list[Entry]] = {}
+    entries: list[Entry] = [*report.test_failures, *report.fixture_failures]
+    for entry in entries:
+        subjects.setdefault((entry.scope, _subject(entry)), []).append(entry)
+    return sorted(
+        subjects.values(), key=lambda errors: -sum(e.counts.failures for e in errors)
+    )
+
+
+def _subject(entry: Entry) -> str:
+    return entry.suite if isinstance(entry, FixtureEntry) else entry.test
+
+
+def _scope_label(entry: Entry) -> str:
+    return entry.scope.replace("_", " ") if isinstance(entry, FixtureEntry) else ""
+
+
+def _item_html(index: int, errors: list[Entry]) -> str:
+    """One row of the list. Its numbers depend on the filters, so page.js writes
+    them."""
+    name = _subject(errors[0])
+    scope = _scope_label(errors[0])
+    return (
+        f'<button class="item" type="button" data-panel="panel-{index}" '
+        f'data-search="{_e(name.lower())}"><span class="n"></span>'
+        f'<span><span class="name">{_e(name.rpartition(".")[2])}</span>'
+        f'<span class="meta">{f"{_e(scope)} &middot; " if scope else ""}'
+        '<span class="errors"></span> &middot; <span class="last"></span>'
+        "</span></span></button>\n"
+    )
+
+
+def _platforms_html(entry: Entry) -> str:
+    """How often each Platform ran this Subject; page.js adds how often it broke.
+
+    Not from `Rate`, whose failures are of every error the Subject ever had and
+    would disagree with the errors shown beside them.
+    """
+    ran: dict[str, int] = {}
+    for rate in entry.rates:
+        ran[rate.platform or "?"] = ran.get(rate.platform or "?", 0) + rate.ran
+    rows = [
+        f'<div class="platform" data-platform="{_e(platform)}" data-ran="{runs}">'
+        f'<span>{_e(platform)}</span><span class="track"><span class="fill"></span>'
+        '</span><span class="tally"></span></div>'
+        for platform, runs in sorted(ran.items())
+    ]
+    if entry.never_ran_on:
+        rows.append(
+            f'<div class="never">never ran on {_e(", ".join(entry.never_ran_on))}</div>'
         )
-        # A fixture always has a message: it is why the suite broke.
-        error_class = "error"
-        affected = (
-            f'\n          <div class="affected">marked '
-            f"{entry.counts.test_rows_marked_failed} test row(s) failed:\n"
-            f"            {_e(', '.join(entry.affected_tests)) or '-'}</div>"
+    return f'<div class="platforms-of">{"".join(rows)}</div>'
+
+
+def _error_row_html(index: int, entry: Entry, status: _Status) -> str:
+    where = entry.where_to_look
+    at = " &mdash; ".join(
+        _e(part) for part in (where.keyword, where.keyword_defined) if part
+    )
+    kind = where.keyword_owner or where.keyword_kind
+    badge = (
+        f'<span class="kind" data-kind="{_e(where.keyword_kind)}">{_e(kind)}</span>'
+        if at and kind
+        else ""
+    )
+    search = " ".join(
+        part for part in (entry.signature, where.keyword, where.keyword_defined) if part
+    )
+    chip = (
+        f'<span class="chip" data-status="{status.key}">{status.chip}</span>'
+        if status.chip
+        else ""
+    )
+    newest = max((o.at or "" for o in entry.occurrences), default="")
+    return (
+        f'<tr class="error-row" tabindex="0" data-error="{index}" '
+        f'data-status="{status.key}" '
+        f'data-first="{entry.counts.first_attempt.failures}" '
+        f'data-search="{_e(search.lower())}">'
+        f"<td><b>{entry.counts.failures}</b></td>"
+        f'<td><div class="signature{"" if entry.signature else " is-empty"}">'
+        f"{_e(entry.signature) or 'no message recorded'}</div>"
+        f'<div class="at-keyword">{at}{badge}</div></td>'
+        f'<td>{chip}</td><td class="date">{_e(newest[:10])}</td></tr>\n'
+    )
+
+
+def _about_error_html(index: int, entry: Entry) -> str:
+    """What is known of one error beyond its row."""
+    marked = (
+        f'<div class="affected">marked {entry.counts.test_rows_marked_failed} '
+        f"test row(s) failed: {_e(', '.join(entry.affected_tests)) or '-'}</div>"
+        if isinstance(entry, FixtureEntry)
+        else ""
+    )
+    body = (
+        _cause_html(entry.known_cause)
+        + marked
+        + _variants_html(entry.signature_variants)
+        + _messages_html(entry.raw_messages)
+    )
+    return f'<div class="about" data-error="{index}" hidden>{body}</div>\n'
+
+
+def _failure_row_html(error: int, occurrence: Occurrence) -> str:
+    links = "".join(
+        f'<td><a href="{_e(url)}">{label}</a></td>' if url else "<td></td>"
+        for label, url in (
+            ("run", occurrence.run_url),
+            ("artifact", occurrence.artifact_url),
         )
+    )
+    # The commit, because it is the question Occurrences exist to answer: four
+    # failures on one commit is that commit, and four across four is a standing
+    # problem.
+    return (
+        f'<tr class="failure-row" tabindex="0" data-error="{error}" '
+        f'data-platform="{_e(occurrence.platform or "?")}" '
+        f'data-at="{_e(occurrence.at)}">'
+        f'<td class="date">{_e((occurrence.at or "")[:10])}</td>'
+        f"<td>{_e(occurrence.leg or '?')}</td>"
+        f"<td>{_e((occurrence.commit or '')[:7])}</td>{links}</tr>\n"
+    )
+
+
+def _also_failed_html(occurrence: Occurrence) -> str:
+    if not occurrence.also_failed_in_this_leg:
+        return ""
+    names = [
+        f"{item.subject} ({item.scope.replace('_', ' ')})"
+        if item.scope in ("suite_setup", "suite_teardown")
+        else item.subject
+        for item in occurrence.also_failed_in_this_leg[:SHOWN_CO_FAILURES]
+    ]
+    # Counted against everything the Report found, not only what it listed, or a
+    # leg with more than CO_FAILURE_LIMIT co-failures would understate how much
+    # went down with it.
+    rest = (
+        len(occurrence.also_failed_in_this_leg)
+        + occurrence.also_failed_in_this_leg_not_listed
+        - len(names)
+    )
+    tail = f" and {rest} more" if rest > 0 else ""
+    return (
+        f'<div class="oalso">also failed here: {_e("; ".join(names))}{_e(tail)}</div>'
+    )
+
+
+def _evidence_html(occurrence: Occurrence) -> str:
+    """What surrounded one Occurrence, what it logged and its pictures.
+
+    No verdict is drawn from any of it. `before` and `after` are what the same
+    leg did, and a re-run that never happened says nothing at all, because
+    nothing here retries automatically.
+    """
+    body = _log_html(occurrence.log) + _screenshots_html(
+        occurrence.screenshots, occurrence.screenshot_status
+    )
+    if not body:
+        body = '<div class="never">nothing logged</div>'
+    return (
+        f'<div class="evidence" hidden><h3>Log of {_e((occurrence.at or "")[:10])}</h3>'
+        f'<div class="around">{"".join(_occurrence_tags(occurrence))}</div>'
+        f"{_also_failed_html(occurrence)}"
+        f"{body}</div>\n"
+    )
+
+
+def _panel_html(index: int, errors: list[Entry]) -> str:
+    """Everything about one Subject: its errors, its failures, one log at a time."""
+    first = errors[0]
+    suite, _, leaf = _subject(first).rpartition(".")
+    scope = _scope_label(first)
+    if isinstance(first, FixtureEntry):
+        ran, unit = first.counts.suite_runs, "suite runs"
     else:
-        ran = entry.counts.ran
-        unit = "runs"
-        suite, _, leaf = entry.test.rpartition(".")
-        heading = (
-            f'<div class="testname"><span class="suite">{_e(suite)}.</span>'
-            f"{_e(leaf)}</div>"
-        )
-        error_class = "error" if entry.signature else "error is-empty"
-        affected = ""
-
-    return f"""      <article class="group">
-        <div class="magnitude">
-          <span class="count">{entry.counts.failures}<span class="of"> / {
-        ran
-    }</span></span>
-          <div class="track"><div class="fill" style="width: {width:.1f}%"></div></div>
-          <span class="rate">{entry.counts.rate:.1%} of {unit}</span>
-          {_first_attempt_html(entry.counts.first_attempt, ran)}
-        </div>
-        <div class="identity">
-          {heading}
-          <div class="{error_class}">{
-        _e(entry.signature) if entry.signature else "no message recorded"
-    }</div>
-          {_where_html(entry.where_to_look)}
-          {_cause_html(entry.known_cause)}
-          {_rates_html(entry.rates, entry.never_ran_on)}{affected}
-          {_variants_html(entry.signature_variants)}
-          {_messages_html(entry.raw_messages)}
-          {_occurrences_html(entry.occurrences)}
-        </div>
-      </article>
+        ran, unit = first.counts.ran, "runs"
+    test_file = first.where_to_look.test_file
+    failures = sorted(
+        (
+            (number, occurrence)
+            for number, entry in enumerate(errors)
+            for occurrence in entry.occurrences
+        ),
+        key=lambda pair: pair[1].at or "",
+        reverse=True,
+    )
+    return f"""<div class="panel" id="panel-{index}" data-ran="{ran}" data-unit="{unit}"
+  data-first-ran="{first.counts.first_attempt.ran}" hidden>
+{f'<div><span class="scope">{_e(scope)}</span></div>' if scope else ""}
+<div class="title"><span class="suite">{_e(suite)}{"." if suite else ""}</span>{_e(leaf)}</div>
+{f'<div class="where"><div><span class="k">test</span>{_e(test_file)}</div></div>' if test_file else ""}
+<div class="measures"><div class="magnitude"></div>{_platforms_html(first)}</div>
+<div><h3>Errors it failed on <span class="hint">click one to see only its failures</span></h3>
+<div class="box"><table>
+{"".join(_error_row_html(n, e, _status(e)) for n, e in enumerate(errors))}</table></div></div>
+{"".join(_about_error_html(n, e) for n, e in enumerate(errors))}<div><h3 class="tally-of-failures"></h3>
+<div class="box"><table>
+{"".join(_failure_row_html(n, o) for n, o in failures)}</table></div></div>
+{"".join(_evidence_html(o) for _, o in failures)}</div>
 """
+
+
+_FILTERS = """<form class="filters">
+<select name="status" aria-label="Status"><option value="open">Not resolved</option><option value="fixed">Fix merged, not verified</option><option value="verified">Fix verified</option><option value="">Any status</option></select>
+<select name="platform" aria-label="Platform"><option value="">Any platform</option>{platforms}</select>
+<select name="days" aria-label="Last seen"><option value="">Any time</option><option value="7">Seen in last 7 days</option><option value="14">Seen in last 14 days</option><option value="30">Seen in last 30 days</option></select>
+<label><input type="checkbox" name="repeated"> Hide one-time failures</label>
+<input type="search" name="search" placeholder="Search error, test, keyword" aria-label="Search">
+<select name="sort" aria-label="Order"><option value="count">Most failures first</option><option value="last">Latest first</option></select>
+<span class="summary" role="status"></span>
+</form>"""
+
+
+def _failures_html(report: Report) -> str:
+    """The list on the left, the chosen Subject on the right.
+
+    Everything is in the page and page.js decides what is hidden. The counts are
+    written there too: they are of the errors the filters leave, and a number
+    written here as well would be a second author of it.
+    """
+    subjects = _by_subject(report)
+    platforms = "".join(
+        f"<option>{_e(name)}</option>"
+        for name in sorted({row.platform for row in report.platforms if row.platform})
+    )
+    return (
+        _FILTERS.replace("{platforms}", platforms)
+        + f"""
+<noscript><p class="section-note">This list needs JavaScript.</p></noscript>
+<div class="failures" data-until="{_e(report.window.until)}">
+<div class="list">
+{"".join(_item_html(n, errors) for n, errors in enumerate(subjects))}</div>
+<div class="detail"><p class="nothing" hidden>Nothing matches these filters.</p>
+{"".join(_panel_html(n, errors) for n, errors in enumerate(subjects))}</div>
+</div>
+<script>{_JS}</script>"""
+    )
 
 
 def page(report: Report) -> str:
@@ -1054,8 +601,6 @@ def page(report: Report) -> str:
     summary = report.window
     groups = report.test_failures
     fixtures = report.fixture_failures
-    widest = max((g.counts.failures for g in groups), default=0)
-    widest_fixture = max((f.counts.failures for f in fixtures), default=0)
     rate = (summary.failures / summary.results) if summary.results else 0
     ingested_span = (
         f"{(summary.since or '')[:10]} to {(summary.until or '')[:10]}"
@@ -1080,40 +625,16 @@ def page(report: Report) -> str:
         else ""
     )
 
-    if groups:
-        body = (
-            '<div class="groups">\n'
-            + "".join(_subject_html(g, widest) for g in groups)
-            + "</div>"
-        )
-        note = (
-            "One row per test and error. The same test failing on two different errors is "
-            "two rows, because they are two problems. The denominator is every time that "
-            "test ran, passes included."
-        )
-    else:
+    if groups or fixtures:
+        body = _failures_html(report)
+    elif summary.bounded:
         body = (
             f'<div class="empty">No test failures in {_e(summary.label)}. '
             f"{summary.runs} run(s) and {summary.legs} matrix leg(s) "
             "examined.</div>"
-            if summary.bounded
-            else '<div class="empty">No failures in the ingested runs.</div>'
         )
-        note = "Nothing failed in this window."
-
-    fixture_section = (
-        f"""  <section>
-    <h2>Suite setup and teardown failures</h2>
-    <p class="section-note">These failed outside any test, and are counted once per fixture
-    against the number of times the suite ran - never once per test they marked. The rules at the
-    foot of this page say why.</p>
-    <div class="groups">
-{"".join(_subject_html(f, widest_fixture) for f in fixtures)}    </div>
-  </section>
-"""
-        if fixtures
-        else ""
-    )
+    else:
+        body = '<div class="empty">No failures in the ingested runs.</div>'
 
     busiest = max((p.per_leg for p in report.platforms), default=0)
     platform_rows = "".join(
@@ -1154,11 +675,15 @@ def page(report: Report) -> str:
     unknown = summary.legs_with_unknown_attempt
     unknown_note = (
         f'  <p class="section-note">{unknown} leg(s) could not be placed on an '
-        "attempt, so the first-attempt rates below are a floor.</p>"
+        "attempt, so the first-attempt rates are a floor.</p>"
         if unknown
         else ""
     )
-    return f"""<title>Browser CI Failures</title>
+    newest_failures = (
+        f" &middot; {newest.failures} failure(s) in the newest run" if newest else ""
+    )
+    return f"""<!DOCTYPE html>
+<title>Browser CI Failures</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="{_FONTS}">
@@ -1170,6 +695,11 @@ def page(report: Report) -> str:
     {short_note}
   </header>
 
+  <details class="stats">
+  <summary><b>Statistics</b> <span>{summary.runs} runs &middot; {rate:.2%} failure rate{
+        newest_failures
+    }</span></summary>
+  <div class="inner">
   <p class="lede">What actually failed in the acceptance test matrix, grouped by the error
   it failed with. Read from each run's <code>output.xml</code>; follow an artifact link for
   screenshots, traces and the Playwright log.</p>
@@ -1192,14 +722,14 @@ def page(report: Report) -> str:
         else ""
     }
   </div>
-{unknown_note}
 
 {changes_section}
 {platform_section}
-{fixture_section}
+  </div>
+  </details>
+{unknown_note}
   <section>
-    <h2>Test failures, most frequent first</h2>
-    <p class="section-note">{_e(note)}</p>
+    <h2>Failures</h2>
     {body}
   </section>
 

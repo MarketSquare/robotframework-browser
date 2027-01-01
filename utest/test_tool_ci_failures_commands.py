@@ -223,6 +223,24 @@ class TestReport:
         assert said == [f"Wrote {workspace.page(db)}"]
         assert opened == [workspace.page(db)]
 
+    def test_every_failing_test_is_listed_unless_a_limit_is_asked_for(self, tmp_path):
+        """A hundred used to be shown, and nothing said that there were more."""
+        db = tmp_path / "ci.sqlite3"
+        seed(
+            db,
+            [
+                {"test": f"Test.S.T{n}", "status": "FAIL", "signature": "boom"}
+                for n in range(101)
+            ],
+        )
+        everything, limited = tmp_path / "all.json", tmp_path / "limited.json"
+
+        commands.report(db=db, json=everything, out=lambda _: None)
+        commands.report(db=db, json=limited, limit=5, out=lambda _: None)
+
+        assert len(json.loads(everything.read_text())["test_failures"]) == 101
+        assert len(json.loads(limited.read_text())["test_failures"]) == 5
+
     def test_json_alone_writes_no_page(self, tmp_path):
         db = tmp_path / "ci.sqlite3"
         seed(db, [{"test": "Test.S.T", "status": "FAIL", "signature": "boom"}])
