@@ -199,7 +199,7 @@ def seed(db: Path, rows: list[dict]) -> None:
 
     Keys, all optional but `test` and `status`:
 
-        test suite status signature message elapsed scope owner
+        test name suite status signature message elapsed scope owner
         sha platform python rf node executors node_process attempt artifact
         screenshots screenshot_status logs
 
@@ -261,7 +261,7 @@ def seed(db: Path, rows: list[dict]) -> None:
             (
                 legs[key],
                 row["test"],
-                row["test"],
+                row.get("name", row["test"]),
                 row.get("suite", "S"),
                 row["status"],
                 row.get("elapsed"),

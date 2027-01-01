@@ -224,7 +224,6 @@ class TestReport:
         assert opened == [workspace.page(db)]
 
     def test_every_failing_test_is_listed_unless_a_limit_is_asked_for(self, tmp_path):
-        """A hundred used to be shown, and nothing said that there were more."""
         db = tmp_path / "ci.sqlite3"
         seed(
             db,

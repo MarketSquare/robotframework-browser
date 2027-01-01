@@ -451,6 +451,8 @@ class TestEntry:
     """One Group: a test and the error it failed with."""
 
     test: str
+    # The test's own name. Not to be cut from `test`: a name may hold a dot.
+    name: str
     where_to_look: WhereToLook
     signature: str | None
     raw_messages: tuple[RawMessage, ...]
@@ -1020,6 +1022,7 @@ def _build(
         tests.append(
             TestEntry(
                 test=group.longname,
+                name=group.name,
                 where_to_look=_where_to_look(group, group.test_lineno),
                 signature=group.error_signature,
                 raw_messages=_messages(messages.get(key, [])),

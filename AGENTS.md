@@ -53,9 +53,9 @@ After a change to the proto, the TypeScript wrapper, or a keyword signature or d
 Test App.
 
 - `inv utest`: pytest. Importing `Browser` needs the generated protobuf. `test_python_usage.py`,
-  `test_screenshot.py`, `test_secrets.py` and `test_shared_playwright_port.py` launch Node and a
-  real browser. Tests that need the built Test App take the session-scoped `test_app_url` fixture
-  (`utest/conftest.py`); it starts the app through `atest/library/test_app_server.py`, the same
+  `test_screenshot.py`, `test_secrets.py`, `test_shared_playwright_port.py` and
+  `test_tool_ci_failures_page.py` launch Node and a real browser. Tests that need the built Test
+  App take the session-scoped `test_app_url` fixture (`utest/conftest.py`); it starts the app through `atest/library/test_app_server.py`, the same
   start-and-retry code the acceptance tests use.
   `test_close_deadline.py`, `test_python_arguments.py` and `test_rfbrowser_browser_choices.py` start
   Node without a browser, and `test_on_failure_after_test_timeout.py` does so from a Robot

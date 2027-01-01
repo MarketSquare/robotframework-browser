@@ -278,6 +278,7 @@ class Totals:
 @dataclass
 class FailureGroup:
     longname: str
+    name: str
     error_signature: str | None
     failing_keyword: str | None
     failures: int
@@ -317,6 +318,7 @@ def failure_groups(db: Reading, limit: int | None = 100) -> list[FailureGroup]:
             SELECT longname, COUNT(*) AS total FROM test_result GROUP BY longname
         )
         SELECT f.longname,
+               MIN(f.name)                    AS name,
                -- The group is keyed case-insensitively, so one spelling has to
                -- stand for the row. MIN is deterministic, and capitals sort
                -- first, which happens to be the spelling that occurs most.

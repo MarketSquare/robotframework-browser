@@ -698,7 +698,7 @@ a {
   font-size: 15px;
   color: var(--ink-2);
 }
-.platforms-of {
+.platform-bars {
   flex: 1;
   min-width: 280px;
   font: 14px var(--mono);
@@ -778,7 +778,7 @@ a {
   border-color: var(--ok);
   color: var(--ok);
 }
-.about {
+.error-detail {
   display: flex;
   flex-direction: column;
   gap: 8px;

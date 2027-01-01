@@ -62,11 +62,12 @@ inv ci-backfill-attempts          # fill in the attempt of very old legs
 
 The page lists every test and suite fixture that failed, one row each, and opens
 on the ones with an error that is **not resolved**: no merged fix is recorded for
-it in `known_causes.json`, or the fix was Verified and it failed again since. The
-filters above the list change that, and every count follows them. Choosing a row
+it in `known_causes.json`, or the fix was Verified and it has failed since. The
+filters above the list change that. Status and platform narrow the failures that
+are counted and shown; the others choose which rows are listed. Choosing a row
 shows its errors, its failures and one failure's log; choosing an error narrows
-the rest to it. Pass times and the rate of each Configuration are in the JSON
-only.
+the rest to it. Pass times, the rate of each Configuration and which zeros are
+inconclusive are in the JSON only.
 
 A typical session: `inv ci-ingest` to catch up, `inv ci-report --open-it` to
 read the page, then follow the artifact link on whichever occurrence looks worth
@@ -246,6 +247,7 @@ tools/ci_failures/
 ├── docs/adr/            # decisions that should not be re-litigated
 ├── known_causes.json    # conclusions someone reached, by hand — gitignored
 ├── schema.sql
+├── page.css, page.js   # inlined into the page
 └── *.py                 # see the table above
 
 ci_failures/             # the default Workspace: gitignored, at the repository root
@@ -256,6 +258,7 @@ ci_failures/             # the default Workspace: gitignored, at the repository 
 
 utest/test_tool_ci_failures.py            # the tool's tests, about three seconds
 utest/test_tool_ci_failures_commands.py   # what each task prints and exits with
+utest/test_tool_ci_failures_page.py       # the page, in a real browser
 ```
 
 ## Three rules worth knowing before you change anything
@@ -305,9 +308,10 @@ reaches both renderings or joins that list.
 
 ```bash
 inv lint-python                          # ruff format, ruff check, mypy
-pytest utest/test_tool_ci_failures.py utest/test_tool_ci_failures_commands.py
+pytest utest/test_tool_ci_failures*.py
 ```
 
-All three cover `tools/`, and coverage measures it. The tests need no network
-and no artifact: `seed()` builds a database directly, and `_run_robot()` produces
+All three cover `tools/`, and coverage measures it. The page tests start Node and
+a browser, so they need `inv build` once. The tests need no network and no
+artifact: `seed()` builds a database directly, and `_run_robot()` produces
 a real `output.xml` by running Robot Framework in a temporary directory.

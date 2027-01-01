@@ -192,6 +192,7 @@ def _subject(entry: TestEntry | FixtureEntry) -> dict:
         out["suite"] = entry.suite
     else:
         out["test"] = entry.test
+        out["name"] = entry.name
     out["scope"] = entry.scope
     out["where_to_look"] = {
         "test_file": entry.where_to_look.test_file,
