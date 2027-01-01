@@ -2957,7 +2957,7 @@ PAGE_OMITS = {
     "Occurrence.node_process": "as above",
     "Occurrence.elapsed_ms": "one failure's duration means something only beside "
     "the passing spread, and that is the document's too",
-    "TestCounts.rate": "the page divides again for the errors its filters leave",
+    "TestCounts.rate": "the page divides again for the failures its filters leave",
     "FixtureCounts.rate": "as above",
     "FirstAttempt.rate": "as above",
     "Rate.failed": "a configuration's failures are of every error the test had, "

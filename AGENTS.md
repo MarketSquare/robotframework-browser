@@ -54,13 +54,12 @@ Test App.
 
 - `inv utest`: pytest. Importing `Browser` needs the generated protobuf. `test_python_usage.py`,
   `test_screenshot.py`, `test_secrets.py`, `test_shared_playwright_port.py` and
-  `test_tool_ci_failures_page.py` launch Node and a real browser. Tests that need the built Test
-  App take the session-scoped `test_app_url` fixture (`utest/conftest.py`); it starts the app through `atest/library/test_app_server.py`, the same
-  start-and-retry code the acceptance tests use.
+  `test_tool_ci_failures_page.py` launch Node and a real browser. Tests that need the built Test App
+  take the session-scoped `test_app_url` fixture (`utest/conftest.py`); it starts the app through
+  `atest/library/test_app_server.py`, the same start-and-retry code the acceptance tests use.
   `test_close_deadline.py`, `test_python_arguments.py` and `test_rfbrowser_browser_choices.py` start
-  Node without a browser, and `test_on_failure_after_test_timeout.py` does so from a Robot
-  Framework run. One file:
-  `inv utest --suite utest/test_x.py`.
+  Node without a browser, and `test_on_failure_after_test_timeout.py` does so from a Robot Framework
+  run. One file: `inv utest --suite utest/test_x.py`.
 - `inv utest-node`: Jest, in `node/playwright-wrapper/__tests__/`.
 - `inv atest --suite <name>` (or `--test`, `--include`): pabot, with one Node process shared by
   every worker. `--browser firefox` (or `webkit`, `chromium`) runs in that browser and leaves out
