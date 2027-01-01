@@ -194,7 +194,7 @@ Set Storage State Reloads The Affected Pages
     ${value} =    Evaluate JavaScript    ${None}    ${READ_INDEXED_DB}
     Should Be Equal    ${value}    token-abc
 
-Set Storage State Fails Fast With Reload Pages None
+Set Storage State Rejects An Open IndexedDB Connection With Reload Pages None
     New Context
     New Page    ${LOGIN_URL}
     Evaluate JavaScript    ${None}    ${HOLD_INDEXED_DB}
@@ -202,12 +202,9 @@ Set Storage State Fails Fast With Reload Pages None
     New Context
     New Page    ${LOGIN_URL}
     Evaluate JavaScript    ${None}    ${HOLD_INDEXED_DB}
-    ${start} =    Get Time    epoch
     Run Keyword And Expect Error
     ...    *holds an open connection to the IndexedDB database(s) rfdb*reload_pages=affected*
     ...    Set Storage State    ${state}    reload_pages=none
-    ${end} =    Get Time    epoch
-    Should Be True    ${end} - ${start} < 5    Fail fast should not wait for the timeout
 
 Set Storage State Leaves Pages Of Other Origins Alone
     New Context

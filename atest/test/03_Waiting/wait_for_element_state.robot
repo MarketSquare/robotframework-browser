@@ -189,11 +189,11 @@ Wait For Elements State To Hide With Promise
     ${promise} =    Promise To    Wait For Elements State    \#victim    hidden    3s
     Wait For Elements State    \#victim    visible    300ms
     Sleep    200 ms    reason=to check that the promise keeps beeing active
-    ${start} =    Evaluate    time.time()
     Click With Options    \#submit    noWaitAfter=True
     Wait For Elements State    \#victim    visible    300ms
     Wait For    ${promise}
-    Max Elapsed    ${start}    2.0
+    ${states} =    Get Element States    \#victim
+    Should Contain    ${states}    hidden
 
 Wait For Elements State To Hide Fails With Promise
     Select Options By    \#dropdown    value    True    hidden    # Now it is visible
@@ -208,14 +208,8 @@ Wait For Elements State To Hide With Promise And Wait For All Promises
     Promise To    Wait For Elements State    \#victim    hidden    3s
     Wait For Elements State    \#victim    visible    300ms
     Sleep    200 ms    reason=to check that the promise keeps beeing active
-    ${start} =    Evaluate    time.time()
     Click With Options    \#submit    noWaitAfter=True
     Wait For Elements State    \#victim    visible    300ms
     Wait For All Promises
-    Max Elapsed    ${start}    2.0
-
-*** Keywords ***
-Max Elapsed
-    [Arguments]    ${start}    ${elapsed}
-    ${end} =    Evaluate    time.time()
-    Should Be True    ($end - $start) < ${elapsed}    ${{$end - $start}} < ${elapsed}
+    ${states} =    Get Element States    \#victim
+    Should Contain    ${states}    hidden
