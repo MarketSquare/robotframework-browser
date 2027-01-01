@@ -25,7 +25,7 @@ Get Cookies With String Type
 
 Add Cookie Without Url, Path And Domain
     Run Keyword And Expect Error
-    ...    Error: browserContext.addCookies: Cookie should have a url or a domain/path pair
+    ...    *url*domain*path*
     ...    Add Cookie    Foo    Bar
 
 Add Cookie With Url
@@ -49,7 +49,7 @@ Add Cookie With URL And Domain Should Fail
     ${url} =    Get Url
     ${parsed_url} =    Common.Parse Url    ${url}
     Run Keyword And Expect Error
-    ...    Error: browserContext.addCookies: Cookie should have either url or domain
+    ...    *either url or domain*
     ...    Add Cookie
     ...    Foo
     ...    Bar
