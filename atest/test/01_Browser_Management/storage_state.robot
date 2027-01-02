@@ -12,6 +12,8 @@ ${HOLD_INDEXED_DB} =         async () => { const req = indexedDB.open('rfdb', 1)
 ${SW_CONNECTION_STATUS} =    async () => { const reg = await navigator.serviceWorker.ready; return await new Promise((res) => { const channel = new MessageChannel(); channel.port1.onmessage = (event) => res(event.data); reg.active.postMessage('status', [channel.port2]); }); }
 ${LIST_INDEXED_DB} =         async () => (await indexedDB.databases()).map(db => db.name).join(',')
 ${DELETE_INDEXED_DB} =       async () => { await new Promise((res, rej) => { const req = indexedDB.deleteDatabase('rfdb'); req.onsuccess = () => res(); req.onerror = () => rej(req.error); req.onblocked = () => rej(new Error('blocked')); }); }
+${WRITE_OPFS} =              async (name) => { const root = await navigator.storage.getDirectory(); const file = await root.getFileHandle(name, { create: true }); const writable = await file.createWritable(); await writable.write('saved draft'); await writable.close(); }
+${READ_OPFS} =               async () => { const root = await navigator.storage.getDirectory(); const files = {}; for await (const [name, file] of root.entries()) { files[name] = await (await file.getFile()).text(); } return files; }
 
 *** Test Cases ***
 Save Storage State
@@ -261,6 +263,44 @@ Save Storage State Without Credentials Omits WebAuthn Credentials
     Run Keyword And Expect Error
     ...    Error: No credential found with rpId "localhost".
     ...    Get Credential    rpId=localhost
+
+New Context Restores OPFS
+    [Tags]    known-bug-webkit    # Playwright limitation: no OPFS in ephemeral WebKit contexts
+    New Context
+    New Page    ${LOGIN_URL}
+    Evaluate JavaScript    ${None}    ${WRITE_OPFS}    arg=draft.txt
+    ${state} =    Save Storage State    opfs=True
+    New Context    storageState=${state}
+    New Page    ${LOGIN_URL}
+    ${files} =    Evaluate JavaScript    ${None}    ${READ_OPFS}
+    Should Be Equal    ${files}    ${{ {'draft.txt': 'saved draft'} }}
+
+Set Storage State Replaces OPFS
+    [Tags]    known-bug-webkit    # Playwright limitation: no OPFS in ephemeral WebKit contexts
+    New Context
+    New Page    ${LOGIN_URL}
+    Evaluate JavaScript    ${None}    ${WRITE_OPFS}    arg=draft.txt
+    ${state} =    Save Storage State    opfs=True
+    New Context
+    New Page    ${LOGIN_URL}
+    Evaluate JavaScript    ${None}    ${WRITE_OPFS}    arg=other.txt
+    Set Storage State    ${state}
+    ${files} =    Evaluate JavaScript    ${None}    ${READ_OPFS}
+    Should Be Equal    ${files}    ${{ {'draft.txt': 'saved draft'} }}
+
+Storage State Saved Without OPFS Omits It And Leaves It As It Is
+    [Tags]    known-bug-webkit    # Playwright limitation: no OPFS in ephemeral WebKit contexts
+    New Context
+    New Page    ${LOGIN_URL}
+    Evaluate JavaScript    ${None}    localStorage.setItem('bgcolor', 'red');
+    Evaluate JavaScript    ${None}    ${WRITE_OPFS}    arg=draft.txt
+    ${state} =    Save Storage State
+    ${content} =    Get File    ${state}
+    Should Contain    ${content}    bgcolor
+    Should Not Contain    ${content}    opfs
+    Set Storage State    ${state}
+    ${files} =    Evaluate JavaScript    ${None}    ${READ_OPFS}
+    Should Be Equal    ${files}    ${{ {'draft.txt': 'saved draft'} }}
 
 *** Keywords ***
 Register IndexedDB Holding Service Worker

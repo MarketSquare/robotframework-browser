@@ -1404,6 +1404,7 @@ export async function saveStorageState(
         path: stateFile,
         indexedDB: request.indexedDB,
         credentials: request.credentials,
+        opfs: request.opfs,
     });
     return emptyWithLog('Current context state is saved to: ' + stateFile);
 }
