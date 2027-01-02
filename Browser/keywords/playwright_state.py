@@ -2105,6 +2105,7 @@ class PlaywrightState(LibraryComponent):
         *,
         indexedDB: bool = False,
         credentials: bool = False,
+        opfs: bool = False,
     ) -> str:
         """Saves the current active context storage state to a file.
 
@@ -2132,6 +2133,11 @@ class PlaywrightState(LibraryComponent):
                 created by `Create Credential`. This is not related to the
                 ``httpCredentials`` argument of `New Context`, which is about HTTP
                 authentication.
+          - ``opfs``: Also save the origin private file system (OPFS) of the saved origins.
+                Needed by applications which store files in the browser, like SQLite
+                databases or drafts. Playwright does not support OPFS in ephemeral
+                WebKit contexts, so in WebKit this works only with
+                `New Persistent Context`.
 
         Files in ${OUTPUTDIR}/browser/state are automatically deleted when new
         test execution starts. To keep a state file over several executions,
@@ -2165,17 +2171,21 @@ class PlaywrightState(LibraryComponent):
             else (self.state_file / f"{uuid4()!s}.json").resolve()
         )
         state_file.parent.mkdir(parents=True, exist_ok=True)
-        log = self._save_storage_state(str(state_file), indexedDB, credentials)
+        log = self._save_storage_state(str(state_file), indexedDB, credentials, opfs)
         logger.info(log)
         return str(state_file)
 
     def _save_storage_state(
-        self, path: str, indexedDB: bool = False, credentials: bool = False
+        self,
+        path: str,
+        indexedDB: bool = False,
+        credentials: bool = False,
+        opfs: bool = False,
     ) -> str:
         with self.playwright.grpc_channel() as stub:
             response = stub.SaveStorageState(
                 Request().StorageState(
-                    path=path, indexedDB=indexedDB, credentials=credentials
+                    path=path, indexedDB=indexedDB, credentials=credentials, opfs=opfs
                 )
             )
         return response.log
@@ -2194,6 +2204,10 @@ class PlaywrightState(LibraryComponent):
         ones from the ``path`` file, which must have been created by
         `Save Storage State`. Unlike creating a `New Context` with the
         ``storageState`` argument, the context and all of its pages stay open.
+
+        The origin private file system is replaced only for the origins which have
+        an ``opfs`` entry in the file. Without an entry, for example because the
+        state was saved without ``opfs=True``, it stays as it is.
 
         Pages that are already open keep the state they have loaded into memory.
         Reload them, with the `Reload` keyword, to make them see the restored

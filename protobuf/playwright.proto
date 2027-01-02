@@ -143,6 +143,7 @@ message Request {
     string path = 1;
     bool indexedDB = 2;
     bool credentials = 3;
+    bool opfs = 4;
   }
   message SetStorageState {
     string path = 1;
