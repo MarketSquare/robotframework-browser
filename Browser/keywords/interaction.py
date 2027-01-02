@@ -13,6 +13,7 @@
 # limitations under the License.
 
 import json
+import re
 import sys
 from collections.abc import Generator
 from datetime import timedelta
@@ -1045,6 +1046,7 @@ class Interaction(LibraryComponent):
         prompt_input: str = "",
         text: str | None = None,
         timeout: timedelta | None = None,
+        regex: bool = False,
     ):
         """Returns a promise to wait for next dialog on page, handles it with ``action`` and optionally verifies the dialogs text.
 
@@ -1057,7 +1059,9 @@ class Interaction(LibraryComponent):
           - ``text``: Optional text to verify the dialog text with.
           - ``timeout``: Optional timeout in Robot Framework time format. Defaults to
                 the library timeout.
-
+          - ``regex``: By default, the entire dialog text must equal ``text``. Set to True
+                to search for a matching substring. Anchor the pattern, for example
+                ``^Am an alert$``, to match the whole dialog.
 
         The main difference between this keyword and `Handle Future Dialogs`
         is that the `Handle Future Dialogs` keyword is automatically set as a promise,
@@ -1082,12 +1086,7 @@ class Interaction(LibraryComponent):
         """
         received_text = self.wait_for_alerts([action], [prompt_input], [None], timeout)
         received_text = received_text[0] if received_text else ""
-        if text is not None:
-            assert text == received_text, (
-                f'Alert text was: "{received_text}" but it should have been: "{text}"'
-            )
-        else:
-            logger.debug("Not verifying alter text.")
+        _verify_alert_text(text, received_text, regex, "Alert")
         return received_text
 
     @keyword(tags=("Wait", "PageContent"))
@@ -1097,6 +1096,7 @@ class Interaction(LibraryComponent):
         prompt_inputs: list[str | None],
         texts: list[str | None],
         timeout: timedelta | None = None,
+        regex: bool = False,
     ) -> list[str]:
         """Returns a promise to wait for multiple dialogs on a page.
 
@@ -1113,6 +1113,9 @@ class Interaction(LibraryComponent):
                 ``None`` if text verification should be disabled.
           - ``timeout``: Optional timeout in Robot Framework time format. Defaults to
                 the library timeout. The timeout is applied to each alert separately.
+          - ``regex``: By default, each non-None entry in ``texts`` must equal the
+                corresponding dialog text. Set to True to search for matching substrings.
+                Anchor a pattern, for example ``^Second alert!$``, to match the whole dialog.
 
         There must be an equal amount of items in the ``actions``, ``prompt_inputs`` and ``texts`` lists.
         Use ``None`` if texts and/or prompt inputs are not needed.
@@ -1160,15 +1163,12 @@ class Interaction(LibraryComponent):
         with self.playwright.grpc_channel() as stub:
             response = stub.WaitForAlerts(alert_actions)
             logger.debug(response.items)
-        index = 1
-        for expected_text, received_text in zip(texts, response.items, strict=False):
-            if expected_text is None:
-                index += 1
-                continue
-            assert expected_text == received_text, (
-                f'Alert index {index} text was: "{received_text}" but it should have been: "{expected_text}"'
+        for index, (expected_text, received_text) in enumerate(
+            zip(texts, response.items, strict=False), start=1
+        ):
+            _verify_alert_text(
+                expected_text, received_text, regex, f"Alert index {index}"
             )
-            index += 1
         return response.items
 
     @keyword(tags=("Setter", "PageContent"))
@@ -1666,6 +1666,19 @@ class Interaction(LibraryComponent):
                 raise ValueError(f"Nonexistent input file path '{path_object}'")
         logger.debug(f"Uploading files: {result_paths}")
         return result_paths
+
+
+def _verify_alert_text(expected: str | None, received: str, regex: bool, label: str):
+    if expected is None:
+        return
+    if regex:
+        assert re.search(expected, received), (
+            f'{label} text was: "{received}" but it did not match pattern: "{expected}"'
+        )
+    else:
+        assert expected == received, (
+            f'{label} text was: "{received}" but it should have been: "{expected}"'
+        )
 
 
 def _get_file_by_selectors(  # ruff: ignore[PLR0917]
