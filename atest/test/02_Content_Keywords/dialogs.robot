@@ -181,3 +181,35 @@ Handle Conform And Prompt With Accept Dismiss
     Length Should Be    ${texts}    2
     Get Text    id=confirm    ==    First alert accepted!
     Get Text    id=prompt    ==    Second alert input: no input
+
+Verify Alert Text With Regex
+    ${promise} =    Promise To    Wait For Alert    accept    text=an al.rt    regex=True
+    Click    id=alerts
+    ${text} =    Wait For    ${promise}
+    Should Be Equal    ${text}    Am an alert
+
+Verify Alert Text Is Literal By Default
+    ${promise} =    Promise To    Wait For Alert    accept    text=an al.rt
+    Click    id=alerts
+    Run Keyword And Expect Error
+    ...    EQUALS:Alert text was: "Am an alert" but it should have been: "an al.rt"
+    ...    Wait For    ${promise}
+
+Verify Multiple Alert Texts With Regex
+    [Setup]    New Page    ${DIALOGS_TWO_URL}
+    ${promise} =    Promise To    Wait For Alerts    ["accept", "dismiss"]    [None, None]
+    ...    [None, "^Sec.nd alert!$"]    regex=True
+    Click    id=alerts
+    ${texts} =    Wait For    ${promise}
+    Should Be Equal    ${texts}[0]    First alert!
+    Should Be Equal    ${texts}[1]    Second alert!
+    Length Should Be    ${texts}    2
+
+Verify Multiple Alert Texts With Nonmatching Regex
+    [Setup]    New Page    ${DIALOGS_TWO_URL}
+    ${promise} =    Promise To    Wait For Alerts    ["accept", "dismiss"]    [None, None]
+    ...    [None, "^First alert!$"]    regex=True
+    Click    id=alerts
+    Run Keyword And Expect Error
+    ...    EQUALS:Alert index 2 text was: "Second alert!" but it did not match pattern: "^First alert!$"
+    ...    Wait For    ${promise}
