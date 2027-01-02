@@ -318,7 +318,7 @@ async function _createIndexedContext(
     options?: Record<string, unknown>,
 ): Promise<IndexedContext> {
     const contextId = `context=${uuidv4()}`;
-    if (defaultTimeout) {
+    if (defaultTimeout !== undefined) {
         logger.info(`Setting default timeout for context ${contextId} to ${defaultTimeout}`);
         context.setDefaultTimeout(defaultTimeout);
     }
@@ -990,7 +990,7 @@ export async function newPage(
     browserState.browser.pushPage(page);
     const url = request.url?.url || 'about:blank';
     try {
-        const goToOptions = navigationOptions(defaultTimeout, request.waitUntil);
+        const goToOptions = navigationOptions(request.navigationTimeout ?? defaultTimeout, request.waitUntil);
         await withLoadReport(page.p, () => page.p.goto(url, goToOptions));
         const video = { video_path: videoPath || null, contextUuid: context.context.id };
         return {
@@ -1524,7 +1524,7 @@ export async function setStorageState(
                 if (page.isClosed()) continue;
                 const url = page.url();
                 try {
-                    await page.goto('about:blank');
+                    await page.goto('about:blank', { timeout: request.navigationTimeout });
                     detached.push({ page, url });
                 } catch {
                     // The page is gone or refuses to navigate. It cannot be restored either,

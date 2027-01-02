@@ -918,8 +918,8 @@ class Network(LibraryComponent):
                 string without wildcards matches exactly) or a JavaScript-like regex
                 wrapped in ``/`` symbols, as in `Wait For Response`. An invalid RegExp fails
                 at once.
-          - ``timeout``: Timeout supports Robot Framework time format. Uses default
-                timeout if not set.
+          - ``timeout``: Timeout supports Robot Framework time format. Defaults to the timeout
+                from `Set Navigation Timeout`, falling back to the Browser timeout.
           - ``wait_until``: When to consider the operation succeeded, defaults to load.
                 Events can be either: ``domcontentloaded`` - consider operation to be
                 finished when the DOMContentLoaded event is fired. ``load`` - consider
@@ -948,7 +948,8 @@ class Network(LibraryComponent):
             response = stub.WaitForNavigation(
                 Request().UrlOptions(
                     url=Request().Url(
-                        url=url, defaultTimeout=int(self.get_timeout(timeout))
+                        url=url,
+                        defaultTimeout=int(self.get_navigation_timeout(timeout)),
                     ),
                     waitUntil=wait_until.name,
                 )
