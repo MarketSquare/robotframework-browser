@@ -1,8 +1,8 @@
 *** Settings ***
-Library           Browser    run_on_failure=None    enable_playwright_debug=${True}
+Library           Browser    run_on_failure=None    enable_playwright_debug=${True}    navigation_timeout=250ms
 Resource          imports.resource
 
-Suite Setup       New Browser    headless=${HEADLESS}
+Suite Setup       Open Browser With Default Navigation Timeout
 Suite Teardown    Close Browser
 
 Test Tags         timeout    no-iframe
@@ -67,3 +67,46 @@ Check Timeout Tips
     New Page    ${LOGIN_URL}
     Set Browser Timeout    0.1s
     Run Keyword And Expect Error    *${err_click}*    Click    nothing
+
+Navigation Timeout Precedence
+    New Page
+    Set Browser Timeout    120ms    Test
+    ${previous} =    Set Navigation Timeout    75ms    Test
+    Should Be Equal    ${previous}    ${None}
+    Navigation Should Time Out    75
+    Navigation Should Time Out    35    35ms
+    ${configured} =    Set Navigation Timeout    ${previous}    Test
+    Should Be Equal    ${configured}    75 milliseconds
+    Navigation Should Time Out    120
+    Set Browser Timeout    150ms    Test
+    Navigation Should Time Out    150
+    Set Navigation Timeout    0    Test
+    Go To    ${ROOT_URL}api/respond/navigation?delay=300
+    ${zero} =    Set Navigation Timeout    65ms    Test
+    Should Be Equal    ${zero}    0 seconds
+
+Test Scoped Navigation Timeout Expires
+    ${previous} =    Set Navigation Timeout    70ms    Test
+    Should Be Equal    ${previous}    ${None}
+
+Implicit Context Uses Browser Timeout For Click
+    Close Context    ALL
+    Set Browser Timeout    140ms    Test
+    Set Navigation Timeout    55ms    Test
+    New Page    about:blank
+    Run Keyword And Expect Error    *locator.click: Timeout 140ms exceeded*    Click    id=missing
+
+*** Keywords ***
+Open Browser With Default Navigation Timeout
+    New Browser    headless=${HEADLESS}
+    New Page
+    Navigation Should Time Out    250
+    ${imported} =    Set Navigation Timeout    ${None}
+    Should Be Equal    ${imported}    250 milliseconds
+    Close Context
+
+Navigation Should Time Out
+    [Arguments]    ${milliseconds}    ${timeout}=${None}
+    Run Keyword And Expect Error
+    ...    *Timeout ${milliseconds}ms exceeded*
+    ...    Wait For Navigation    **/never-visited    timeout=${timeout}

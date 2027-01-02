@@ -131,6 +131,10 @@ class LibraryComponent:
         return self.library.recorder_allows_headless
 
     @property
+    def navigation_timeout(self) -> float | None:
+        return self.library.navigation_timeout
+
+    @property
     def timeout(self) -> float:
         return self.library.timeout
 
@@ -232,6 +236,20 @@ class LibraryComponent:
 
     def call_js_keyword(self, keyword_name: str, **args) -> Any:
         return self.library.call_js_keyword(keyword_name, **args)
+
+    @property
+    def navigation_timeout_stack(self) -> SettingsStack:
+        return self.library.scope_stack["navigation_timeout"]
+
+    def get_navigation_timeout(
+        self, timeout: timedelta | None, fallback: float | None = None
+    ) -> float:
+        if timeout is not None:
+            return self.convert_timeout(timeout)
+        configured = self.navigation_timeout
+        if configured is not None:
+            return configured
+        return self.timeout if fallback is None else fallback
 
     def get_timeout(self, timeout: timedelta | None) -> float:
         return self.library.get_timeout(timeout)

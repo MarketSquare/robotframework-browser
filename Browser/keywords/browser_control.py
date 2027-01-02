@@ -61,8 +61,8 @@ class Control(LibraryComponent):
         """Navigates to the next page in history.
 
         *Arguments:*
-          - ``timeout``: Time to wait for the navigation. If not defined, the library
-                default timeout is used.
+          - ``timeout``: Time to wait for the navigation. Defaults to the navigation
+                timeout, falling back to the Browser timeout.
           - ``wait_until``: When to consider the navigation succeeded, defaults to
                 ``load``. See `PageLoadStates` for the events: ``domcontentloaded``,
                 ``load``, ``networkidle`` or ``commit``.
@@ -90,8 +90,8 @@ class Control(LibraryComponent):
         """Navigates to the previous page in history.
 
         *Arguments:*
-          - ``timeout``: Time to wait for the navigation. If not defined, the library
-                default timeout is used.
+          - ``timeout``: Time to wait for the navigation. Defaults to the navigation
+                timeout, falling back to the Browser timeout.
           - ``wait_until``: When to consider the navigation succeeded, defaults to
                 ``load``. See `PageLoadStates` for the events: ``domcontentloaded``,
                 ``load``, ``networkidle`` or ``commit``.
@@ -115,7 +115,7 @@ class Control(LibraryComponent):
         self, timeout: timedelta | None, wait_until: PageLoadStates
     ) -> Request.NavigationOptions:
         return Request.NavigationOptions(
-            timeout=self.get_timeout(timeout), waitUntil=wait_until.name
+            timeout=self.get_navigation_timeout(timeout), waitUntil=wait_until.name
         )
 
     @keyword(tags=("Setter", "BrowserControl"))
@@ -131,8 +131,8 @@ class Control(LibraryComponent):
 
         *Arguments:*
           - ``url``: URL to be navigated to.
-          - ``timeout``: Time to wait for the page to load. If not defined, the library
-                default timeout is used.
+          - ``timeout``: Time to wait for the page to load. Defaults to the navigation
+                timeout, falling back to the Browser timeout.
           - ``wait_until``: When to consider the operation succeeded, defaults to
                 ``load``. The event can be either: ``domcontentloaded`` - consider the
                 operation to be finished when the DOMContentLoaded event is fired.
@@ -163,7 +163,8 @@ class Control(LibraryComponent):
             response = stub.GoTo(
                 Request().UrlOptions(
                     url=Request().Url(
-                        url=url, defaultTimeout=int(self.get_timeout(timeout))
+                        url=url,
+                        defaultTimeout=int(self.get_navigation_timeout(timeout)),
                     ),
                     waitUntil=wait_until.name,
                     referer=referer,
@@ -513,6 +514,30 @@ class Control(LibraryComponent):
         self.timeout_stack.set(self.convert_timeout(timeout), scope)
         return old_timeout
 
+    @keyword(tags=("Setter", "Config"))
+    def set_navigation_timeout(
+        self, timeout: timedelta | None, scope: Scope = Scope.Suite
+    ) -> str | None:
+        """Sets the default timeout for navigation and page load waits.
+
+        *Arguments:*
+          - ``timeout``: A Robot Framework time string. Zero disables the deadline.
+                Pass ``${None}`` to use the keyword's default, usually the Browser timeout.
+                An explicit keyword timeout takes precedence.
+          - ``scope``: Lifetime of the setting. See `Scope Setting`. Defaults to Suite.
+
+        Returns the previous configured timeout as a time string, or ``${None}`` when unset.
+
+        Example:
+        | ${old} =    `Set Navigation Timeout`    30 seconds    Test
+        | `Go To`    ${url}
+        | `Set Navigation Timeout`    ${old}    Test
+        """
+        previous = self.navigation_timeout_stack.set(
+            self.convert_timeout(timeout) if timeout is not None else None, scope
+        )
+        return self.millisecs_to_timestr(previous) if previous is not None else None
+
     def set_playwright_timeout(self, timeout, loglevel: LOGLEVEL = "INFO"):
         try:
             with self.playwright.grpc_channel() as stub:
@@ -838,8 +863,8 @@ class Control(LibraryComponent):
         """Reloads current active page.
 
         *Arguments:*
-          - ``timeout``: Maximum time for the reload to succeed. If not given, the
-                library default timeout is used.
+          - ``timeout``: Maximum time for the reload to succeed. Defaults to the navigation
+                timeout, falling back to the Browser timeout.
           - ``waitUntil``: When to consider the operation succeeded, defaults to
                 ``load``.
 

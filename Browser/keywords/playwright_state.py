@@ -1044,7 +1044,7 @@ class PlaywrightState(LibraryComponent):
         serviceWorkers: ServiceWorkersPermissions
         | None = ServiceWorkersPermissions.allow,
         slowMo: timedelta = timedelta(seconds=0),
-        timeout: timedelta = timedelta(seconds=30),
+        timeout: timedelta | None = None,
         timezoneId: str | None = None,
         tracing: bool | Path | None = None,
         url: str | None = None,
@@ -1068,6 +1068,8 @@ class PlaywrightState(LibraryComponent):
           - ``browser``: Browser type to use. Default is Chromium.
           - ``headless``: Whether to run browser in headless mode. Defaults to ``True``.
 
+          - ``timeout``: Deadline for launch and URL loading. Launch defaults to 30 seconds.
+                URL loading defaults to the navigation timeout when configured, otherwise 30 seconds.
 
         ``other Arguments``: Please see `New Browser`, `New Context` and `New Page` for more
         information about the other arguments.
@@ -1093,7 +1095,10 @@ class PlaywrightState(LibraryComponent):
             ]
         params["viewport"] = copy(viewport)
         trace_file = self._resolve_trace_file(tracing)
-        params = self._set_browser_options(params, browser, channel, slowMo, timeout)
+        launch_timeout = timedelta(seconds=30) if timeout is None else timeout
+        params = self._set_browser_options(
+            params, browser, channel, slowMo, launch_timeout
+        )
         params = self._set_context_options(params, httpCredentials, None)
         options = json.dumps(params, default=str)
 
@@ -1126,7 +1131,12 @@ class PlaywrightState(LibraryComponent):
                     stub.GoTo(
                         Request().UrlOptions(
                             url=Request().Url(
-                                url=url, defaultTimeout=int(self.get_timeout(timeout))
+                                url=url,
+                                defaultTimeout=int(
+                                    self.get_navigation_timeout(
+                                        timeout, fallback=30_000
+                                    )
+                                ),
                             )
                         )
                     )
@@ -1386,6 +1396,7 @@ class PlaywrightState(LibraryComponent):
                             url=(url or ""), defaultTimeout=int(self.timeout)
                         ),
                         waitUntil=wait_until.name,
+                        navigationTimeout=int(self.get_navigation_timeout(None)),
                         failedPageToken=failed_page_token,
                     )
                 )
@@ -2214,8 +2225,9 @@ class PlaywrightState(LibraryComponent):
           - ``path``: Path to a state file created by `Save Storage State`. Relative
                 paths are resolved against the current working directory. The keyword
                 fails if the file does not exist.
-          - ``timeout``: Time to wait for the state to be restored. If not defined, the
-                library default timeout is used. Pass 0 to disable the timeout.
+          - ``timeout``: Deadline for restoring state and for loading each URL. When omitted,
+                restoration uses the Browser timeout and URL loading uses the navigation
+                timeout, falling back to the Browser timeout. Zero disables both deadlines.
           - ``reload_pages``: Which pages are reloaded while the state is restored, see
                 `ReloadPages`. Only relevant when the state file contains IndexedDB.
 
@@ -2267,7 +2279,7 @@ class PlaywrightState(LibraryComponent):
                     path=str(path.resolve()),
                     timeout=int(self.get_timeout(timeout)),
                     reloadPages=reload_pages.name,
-                    navigationTimeout=int(self.get_timeout(None)),
+                    navigationTimeout=int(self.get_navigation_timeout(timeout)),
                 )
             )
         logger.info(response.log)

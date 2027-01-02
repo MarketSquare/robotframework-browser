@@ -347,8 +347,8 @@ class Waiter(LibraryComponent):
         *Arguments:*
           - ``state``: State to wait for, defaults to ``load``. Possible values are
                 ``load``, ``domcontentloaded``, ``networkidle`` and ``commit``.
-          - ``timeout``: Timeout supports Robot Framework time format. Uses browser
-                timeout if not set.
+          - ``timeout``: Timeout supports Robot Framework time format. Defaults to the timeout
+                from `Set Navigation Timeout`, falling back to the Browser timeout.
 
         If the state has been already reached while loading current document, the underlying Playwright will
         resolve immediately. Can be one of:
@@ -371,7 +371,7 @@ class Waiter(LibraryComponent):
                 "commit state is not supported by keyword, will just return immediately."
             )
             return
-        timeout_ = self.get_timeout(timeout)
+        timeout_ = self.get_navigation_timeout(timeout)
         logger.info(f"Waiting page load to state to receive {state.name} in {timeout_}")
         with self.playwright.grpc_channel() as stub:
             response = stub.WaitForPageLoadState(

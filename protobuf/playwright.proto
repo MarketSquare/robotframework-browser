@@ -279,6 +279,7 @@ message Request {
     Url url = 1;
     string waitUntil = 2;
     string failedPageToken = 3;
+    optional int32 navigationTimeout = 4;
   }
 
   message FailedPage {

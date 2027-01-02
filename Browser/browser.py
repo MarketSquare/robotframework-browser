@@ -504,6 +504,7 @@ class Browser(DynamicCore):
         highlight_on_failure: bool = False,
         jsextension: list[str] | str | None = None,
         language: str | None = None,
+        navigation_timeout: timedelta | None = None,
         playwright_process_host: str | None = None,
         playwright_process_port: int | None = None,
         plugins: list[str] | str | None = None,
@@ -567,6 +568,7 @@ class Browser(DynamicCore):
                 https://robotframework-browser.org/docs/extending/javascript-extensions
           - ``language``: Defines language which is used to translate keyword names and
                 documentation.
+          - ``navigation_timeout``: Default deadline for navigation. See `Set Navigation Timeout`.
           - ``playwright_process_host``: Hostname / Host address which should be used
                 when spawning the Playwright process. Defaults to 127.0.0.1.
           - ``playwright_process_port``: Experimental reusing of playwright process.
@@ -710,6 +712,12 @@ class Browser(DynamicCore):
                 time_out, loglevel="TRACE"
             ),
         )
+        self.scope_stack["navigation_timeout"] = SettingsStack(
+            self.convert_timeout(navigation_timeout)
+            if navigation_timeout is not None
+            else None,
+            self,
+        )
         self.scope_stack["retry_assertions_for"] = SettingsStack(
             self.convert_timeout(retry_assertions_for), self
         )
@@ -786,6 +794,10 @@ class Browser(DynamicCore):
     @property
     def highlight_on_failure(self) -> bool:
         return self.scope_stack["highlight_on_failure"].get()
+
+    @property
+    def navigation_timeout(self) -> float | None:
+        return self.scope_stack["navigation_timeout"].get()
 
     @property
     def timeout(self) -> float:
